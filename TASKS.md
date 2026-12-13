@@ -128,7 +128,7 @@
   - **Done when:** Customer executes both `CASH_OUT` and `CASH_IN` cleanly with zero blockchain jargon, zero `preimage` leakage prior to release, and clean SSR/build.
   - **Verification:** Run `pnpm --filter web typecheck && pnpm --filter web build`, verify JoyID/CCC panel renders without SSR hydration errors, inspect browser Network tab during trade creation & lock (`preimage` absent), and verify refresh recovery preserves `preimage`.
 
-- [ ] **M3.2 `[Parallel-B]` — Multi-Desk Agent Terminal + Camera QR Scanner + Circular Rebalance** *(Dec 10)*
+- [x] **M3.2 `[Parallel-B]` — Multi-Desk Agent Terminal + Camera QR Scanner + Circular Rebalance** *(Dec 10)*
   - **Depends on:** `M2.3`
   - **Parallel safety:** Safe in parallel with `M3.1` (Batch 2 — disjoint page & component files; `package.json` & generated types frozen by `M2.I`)
   - **Files touched:** `apps/web/src/app/agent/page.tsx`, `apps/web/src/components/QrScanner.tsx`
@@ -138,7 +138,7 @@
 
 ### Integration Gate 2 (`M3.I1`)
 
-- [ ] **M3.I1 — Integration: Unify Customer (`/`) & Agent (`/agent`) Handoff, `QrHandoff` Barrel & Shared Layout** *(Dec 10)*
+- [x] **M3.I1 — Integration: Unify Customer (`/`) & Agent (`/agent`) Handoff, `QrHandoff` Barrel & Shared Layout** *(Dec 10)*
   - **Depends on:** `M3.1`, `M3.2`
   - **Parallel safety:** Sequential (integration gate closing Batch 2)
   - **Files touched:** `apps/web/src/components/QrHandoff.tsx`, `apps/web/src/app/layout.tsx`, `apps/web/src/app/page.tsx`, `apps/web/src/app/agent/page.tsx`
@@ -148,7 +148,7 @@
 
 ### Parallel Batch 3 (`M3.3` || `M3.4`)
 
-- [ ] **M3.3 `[Parallel-A]` — Split-Screen Judge Demo Mode, Live Route Map & Economics Comparator** *(Dec 11)*
+- [x] **M3.3 `[Parallel-A]` — Split-Screen Judge Demo Mode, Live Route Map & Economics Comparator** *(Dec 11)*
   - **Depends on:** `M3.I1`
   - **Parallel safety:** Safe in parallel with `M3.4` (Batch 3 — disjoint route & visualization components)
   - **Files touched:** `apps/web/src/app/demo/page.tsx`, `apps/web/src/components/RouteMap.tsx`, `apps/web/src/components/EconomicsCompare.tsx`
@@ -156,7 +156,7 @@
   - **Done when:** First-time judge completes happy path + scam-protection proof in <90s on desktop or mobile, and Economics Comparator renders without `PROOF_REPORT.json`.
   - **Verification:** Cold-start timed run on `/demo` (<90s) + verify live graph reflects real `fnn` node pubkeys/channels and Economics Comparator gracefully falls back before M4.1.
 
-- [ ] **M3.4 `[Parallel-B]` — Thermal Cryptographic Receipt & WebCrypto Verifier** *(Dec 12)*
+- [x] **M3.4 `[Parallel-B]` — Thermal Cryptographic Receipt & WebCrypto Verifier** *(Dec 12)*
   - **Depends on:** `M3.I1`
   - **Parallel safety:** Safe in parallel with `M3.3` (Batch 3 — disjoint receipt route & component)
   - **Files touched:** `apps/web/src/app/receipts/[id]/page.tsx`, `apps/web/src/components/ReceiptCard.tsx`
@@ -166,7 +166,7 @@
 
 ### Integration Gate 3 (`M3.I2`)
 
-- [ ] **M3.I2 — Integration: Wire Receipt Drawer & Links Across All Surfaces + Full Frontend Build** *(Dec 12)*
+- [x] **M3.I2 — Integration: Wire Receipt Drawer & Links Across All Surfaces + Full Frontend Build** *(Dec 12)*
   - **Depends on:** `M3.3`, `M3.4`
   - **Parallel safety:** Sequential (integration gate closing Batch 3)
   - **Files touched:** `apps/web/src/app/page.tsx`, `apps/web/src/app/agent/page.tsx`, `apps/web/src/app/demo/page.tsx`, `apps/web/src/app/layout.tsx`
