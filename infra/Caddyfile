@@ -1,0 +1,18 @@
+# Kasa Production Reverse Proxy (Ubuntu 24.04 EC2 behind Cloudflare)
+# Point your custom domain A/AAAA record to the EC2 Elastic IP (Proxied via Cloudflare SSL Full/Strict).
+# Keeps :4000, :8227, :8237, and :8247 bound strictly to 127.0.0.1 and blocked in Security Group.
+
+{$KASA_DOMAIN:usekasa.xyz} {
+    encode zstd gzip
+
+    # SSE event streams require flush_interval -1 so Axum keepalives and events stream unbuffered.
+    handle /api/* {
+        reverse_proxy 127.0.0.1:4000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
+}
