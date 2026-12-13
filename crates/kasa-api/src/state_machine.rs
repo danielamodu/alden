@@ -588,34 +588,97 @@ impl<G: FiberGateway> TradeEngine<G> {
             .await?
             .ok_or_else(|| StateMachineError::NotFound(trade_id.to_string()))?;
 
-        if matches!(
-            trade.status,
-            TradeStatus::Created | TradeStatus::InvoiceIssued
-        ) && now_ms() >= trade.expires_at
-        {
+        if !trade.status.is_terminal() {
             let lock = self.trade_lock(trade_id).await;
             let _guard = lock.lock().await;
             if let Some(mut fresh) = self.store.get_trade(trade_id).await? {
-                if matches!(
-                    fresh.status,
-                    TradeStatus::Created | TradeStatus::InvoiceIssued
-                ) && now_ms() >= fresh.expires_at
-                {
-                    if let Some(payment_hash) = fresh.payment_hash.as_deref() {
-                        let (_payer, receiver) =
-                            Self::trade_nodes(fresh.direction, fresh.agent_id);
-                        let _ = self.gateway.cancel_invoice(receiver, payment_hash).await;
-                    }
-                    fresh.status = TradeStatus::Expired;
-                    fresh.updated_at = now_ms();
-                    self.store.update_trade(&fresh).await?;
-                    self.emit("trade.expired", &fresh);
+                if !fresh.status.is_terminal() {
+                    let _ = self.sync_trade_with_node(&mut fresh).await?;
                 }
                 trade = fresh;
             }
         }
 
         Ok(trade)
+    }
+
+    /// Synchronizes an individual non-terminal trade against node/expiry state.
+    /// Returns `true` if the stored trade status changed.
+    async fn sync_trade_with_node(
+        &self,
+        trade: &mut TradeRecord,
+    ) -> Result<bool, StateMachineError> {
+        if trade.status.is_terminal() {
+            return Ok(false);
+        }
+
+        let now = now_ms();
+        if matches!(
+            trade.status,
+            TradeStatus::Created | TradeStatus::InvoiceIssued
+        ) && now >= trade.expires_at
+        {
+            if let Some(payment_hash) = trade.payment_hash.as_deref() {
+                let (_payer, receiver) = Self::trade_nodes(trade.direction, trade.agent_id);
+                let _ = self.gateway.cancel_invoice(receiver, payment_hash).await;
+            }
+            trade.status = TradeStatus::Expired;
+            trade.updated_at = now;
+            self.store.update_trade(trade).await?;
+            self.emit("trade.expired", trade);
+            return Ok(true);
+        }
+
+        let Some(payment_hash) = trade.payment_hash.clone() else {
+            return Ok(false);
+        };
+
+        let (payer, receiver) = Self::trade_nodes(trade.direction, trade.agent_id);
+        let Ok(inv_info) = self.gateway.get_invoice(receiver, &payment_hash).await else {
+            return Ok(false);
+        };
+
+        let next_status = match inv_info.status {
+            InvoiceGatewayStatus::Paid => Some((TradeStatus::Settled, None)),
+            InvoiceGatewayStatus::Cancelled => Some((
+                TradeStatus::Cancelled,
+                Some("invoice cancelled on node".into()),
+            )),
+            InvoiceGatewayStatus::Expired => Some((TradeStatus::Expired, None)),
+            InvoiceGatewayStatus::Received => {
+                if trade.status == TradeStatus::InvoiceIssued {
+                    Some((TradeStatus::LockedInFlight, None))
+                } else {
+                    None
+                }
+            }
+            InvoiceGatewayStatus::Open => {
+                if let Ok(Some(pay_info)) = self.gateway.get_payment(payer, &payment_hash).await {
+                    if let PaymentGatewayStatus::Failed(reason) = pay_info.status {
+                        Some((TradeStatus::Failed, Some(reason)))
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+        };
+
+        if let Some((new_status, err_msg)) = next_status {
+            if new_status != trade.status {
+                trade.status = new_status;
+                if err_msg.is_some() {
+                    trade.error_message = err_msg;
+                }
+                trade.updated_at = now_ms();
+                self.store.update_trade(trade).await?;
+                self.emit("trade.reconciled", trade);
+                return Ok(true);
+            }
+        }
+
+        Ok(false)
     }
 
     pub async fn sweep_expired_trades(&self) -> Result<Vec<TradeRecord>, StateMachineError> {
@@ -666,75 +729,8 @@ impl<G: FiberGateway> TradeEngine<G> {
                 continue;
             };
 
-            if trade.status.is_terminal() {
-                continue;
-            }
-
-            let now = now_ms();
-            if matches!(
-                trade.status,
-                TradeStatus::Created | TradeStatus::InvoiceIssued
-            ) && now >= trade.expires_at
-            {
-                if let Some(payment_hash) = trade.payment_hash.as_deref() {
-                    let (_payer, receiver) = Self::trade_nodes(trade.direction, trade.agent_id);
-                    let _ = self.gateway.cancel_invoice(receiver, payment_hash).await;
-                }
-                trade.status = TradeStatus::Expired;
-                trade.updated_at = now;
-                self.store.update_trade(&trade).await?;
-                self.emit("trade.expired", &trade);
+            if self.sync_trade_with_node(&mut trade).await? {
                 updated.push(trade);
-                continue;
-            }
-
-            let Some(payment_hash) = trade.payment_hash.clone() else {
-                continue;
-            };
-
-            let (payer, receiver) = Self::trade_nodes(trade.direction, trade.agent_id);
-            let Ok(inv_info) = self.gateway.get_invoice(receiver, &payment_hash).await else {
-                continue;
-            };
-
-            let next_status = match inv_info.status {
-                InvoiceGatewayStatus::Paid => Some((TradeStatus::Settled, None)),
-                InvoiceGatewayStatus::Cancelled => {
-                    Some((TradeStatus::Cancelled, Some("invoice cancelled on node".into())))
-                }
-                InvoiceGatewayStatus::Expired => Some((TradeStatus::Expired, None)),
-                InvoiceGatewayStatus::Received => {
-                    if trade.status == TradeStatus::InvoiceIssued {
-                        Some((TradeStatus::LockedInFlight, None))
-                    } else {
-                        None
-                    }
-                }
-                InvoiceGatewayStatus::Open => {
-                    if let Ok(Some(pay_info)) = self.gateway.get_payment(payer, &payment_hash).await
-                    {
-                        if let PaymentGatewayStatus::Failed(reason) = pay_info.status {
-                            Some((TradeStatus::Failed, Some(reason)))
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                }
-            };
-
-            if let Some((new_status, err_msg)) = next_status {
-                if new_status != trade.status {
-                    trade.status = new_status;
-                    if err_msg.is_some() {
-                        trade.error_message = err_msg;
-                    }
-                    trade.updated_at = now_ms();
-                    self.store.update_trade(&trade).await?;
-                    self.emit("trade.reconciled", &trade);
-                    updated.push(trade);
-                }
             }
         }
 

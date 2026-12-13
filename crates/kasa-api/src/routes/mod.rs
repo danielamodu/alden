@@ -6,6 +6,7 @@ pub mod session;
 pub mod trades;
 
 use crate::auth_limit::{AuthConfig, IpRateLimiter};
+use crate::liquidity_loop::DemoLiquidityLoop;
 use crate::models::ApiErrorResponse;
 use crate::node_pool::NodePool;
 use crate::state_machine::{StateMachineError, TradeEngine};
@@ -21,6 +22,7 @@ pub struct AppState {
     pub nodes: Arc<NodePool>,
     pub auth: Arc<AuthConfig>,
     pub limiter: Arc<IpRateLimiter>,
+    pub liquidity_loop: Arc<DemoLiquidityLoop>,
 }
 
 pub fn build_router(state: AppState) -> Router {

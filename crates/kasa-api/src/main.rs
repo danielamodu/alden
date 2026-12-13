@@ -1,6 +1,7 @@
 use axum::http::{header, Method};
 use kasa_api::auth_limit::{AuthConfig, IpRateLimiter};
 use kasa_api::db::TradeStore;
+use kasa_api::liquidity_loop::DemoLiquidityLoop;
 use kasa_api::node_pool::NodePool;
 use kasa_api::routes::{build_router, AppState};
 use kasa_api::state_machine::TradeEngine;
@@ -31,6 +32,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Arc::new(TradeEngine::new(store, nodes.clone()));
     let auth = Arc::new(AuthConfig::from_env());
     let limiter = Arc::new(IpRateLimiter::new(120, Duration::from_secs(60)));
+    let liquidity_loop = Arc::new(DemoLiquidityLoop::from_env());
 
     match engine.reconcile_active_trades().await {
         Ok(reconciled) => tracing::info!(count = reconciled.len(), "startup trade reconciliation complete"),
@@ -45,6 +47,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Err(err) = sweeper_engine.sweep_expired_trades().await {
                 tracing::warn!(error = %err, "expiry sweeper error");
             }
+            if let Err(err) = sweeper_engine.reconcile_active_trades().await {
+                tracing::warn!(error = %err, "periodic trade reconciliation error");
+            }
         }
     });
 
@@ -58,6 +63,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         nodes,
         auth,
         limiter,
+        liquidity_loop,
     };
 
     let app = build_router(state)

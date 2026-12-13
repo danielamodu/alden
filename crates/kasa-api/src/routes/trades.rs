@@ -167,7 +167,16 @@ pub async fn release_trade(
     Json(req): Json<ReleaseTradeRequest>,
 ) -> Response {
     match state.engine.release_trade(&id, req).await {
-        Ok(trade) => Json(trade).into_response(),
+        Ok(trade) => {
+            if trade.direction == TradeDirection::CashOut {
+                let loop_ctrl = state.liquidity_loop.clone();
+                let nodes = state.nodes.clone();
+                tokio::spawn(async move {
+                    let _ = loop_ctrl.maybe_replenish(&nodes).await;
+                });
+            }
+            Json(trade).into_response()
+        }
         Err(e) => map_state_error(e),
     }
 }

@@ -1,5 +1,6 @@
 pub mod auth_limit;
 pub mod db;
+pub mod liquidity_loop;
 pub mod models;
 pub mod node_pool;
 pub mod preimage;
