@@ -8,10 +8,15 @@ license.workspace = true
 name = "proof-of-life"
 path = "src/bin/proof_of_life.rs"
 
+[[bin]]
+name = "verify-proofs"
+path = "src/bin/verify_proofs.rs"
+
 [dependencies]
+fiber-client = { path = "../fiber-client" }
 hex = "0.4"
 rand = "0.8"
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", features = ["json", "cookies"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

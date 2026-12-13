@@ -180,7 +180,7 @@
 
 ### Parallel Batch 4 (`M4.1` || `M4.2`)
 
-- [ ] **M4.1 `[Parallel-A]` — 25-Cycle Live Benchmark & 10-Case Adversarial Suite (`crates/kasa-proofs`)** *(Dec 13)*
+- [x] **M4.1 `[Parallel-A]` — 25-Cycle Live Benchmark & 10-Case Adversarial Suite (`crates/kasa-proofs`)** *(Dec 13)*
   - **Depends on:** `M3.I2`
   - **Parallel safety:** Safe to **author** in parallel with `M4.2` (Batch 4 — disjoint files; **do NOT run live against the 3 `fnn` nodes concurrently with `M4.2`** because Case 10 restarts an `fnn` node)
   - **Files touched:** `crates/kasa-proofs/src/bin/verify_proofs.rs`, `docs/PROOF_REPORT.json`, `docs/PROOF_REPORT.md`

@@ -1,0 +1,350 @@
+{
+  "source": "proof_report_json",
+  "totalCycles": 25,
+  "successfulCycles": 25,
+  "avgLockLatencyMs": 52.4,
+  "p95LockLatencyMs": 57.0,
+  "avgSettleLatencyMs": 1.2,
+  "p95SettleLatencyMs": 1.0,
+  "adversarialPassed": 10,
+  "adversarialTotal": 10,
+  "updatedAt": 1797186320007,
+  "lockStats": {
+    "min": 40,
+    "p50": 53,
+    "avg": 52.4,
+    "p95": 57,
+    "max": 60
+  },
+  "settleStats": {
+    "min": 1,
+    "p50": 1,
+    "avg": 1.2,
+    "p95": 1,
+    "max": 4
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "tradeId": "8a8938bc-cbb0-48c8-9f02-a5fcf080983c",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 59,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 2,
+      "tradeId": "0c82c294-a12f-4bf5-b314-f2d217e3c16b",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 49,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 3,
+      "tradeId": "9678848b-68d7-4dda-9fc4-ecfc7e18814a",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 55,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 4,
+      "tradeId": "8d47453c-1d04-464e-a563-64392fd73be8",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 60,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 5,
+      "tradeId": "9498f543-f8af-4d70-bec2-3b770b05f43b",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 54,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 6,
+      "tradeId": "2e65c007-9618-4ad1-8808-d74fc1373134",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 56,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 7,
+      "tradeId": "ab0e8c9b-7f5b-4c96-8d1b-e7387bc4b8b8",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 55,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 8,
+      "tradeId": "c2e31894-1cca-47aa-adf6-ffc9e7cc4b55",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 40,
+      "settleLatencyMs": 4,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 9,
+      "tradeId": "edf760ba-02a8-4f27-88b9-6a63cdf1bc80",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 53,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 10,
+      "tradeId": "5341cf80-a4c0-4d72-95ef-4b00efcf26c3",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 53,
+      "settleLatencyMs": 2,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 11,
+      "tradeId": "dd2977f5-0cec-4145-a7e0-1860517136e4",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 43,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 12,
+      "tradeId": "b4870f90-5f79-435b-9ec0-05cb4111345b",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 52,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 13,
+      "tradeId": "187afb0d-80e7-47e7-b1b3-140b1ad84568",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 57,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 14,
+      "tradeId": "da15df07-5332-41af-8339-7d9a8dd41ea2",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 51,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 15,
+      "tradeId": "5ed1672c-0f9c-4349-9523-c742691f6d46",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 56,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 16,
+      "tradeId": "23969771-819e-407d-8bbd-1282da79b63c",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 55,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 17,
+      "tradeId": "849c0676-d709-49fe-acf7-979c1dc4dd6d",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 45,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 18,
+      "tradeId": "3c4a16dc-faf1-4b6e-8efd-e4b4e271ce8b",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 50,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 19,
+      "tradeId": "0b1529ad-e95c-4995-a6fe-297fd9605f9c",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 51,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 20,
+      "tradeId": "a4a7cb6b-b702-443e-9582-ebfad3eb4da9",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 53,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 21,
+      "tradeId": "3d4cb276-72e9-4be9-94b6-2802e408baa3",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 57,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 22,
+      "tradeId": "80dc83ef-7094-4c18-b760-6f7ad2124109",
+      "direction": "CASH_IN",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 49,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 23,
+      "tradeId": "7a995d49-1c5f-4026-a4e4-a58a5a61f428",
+      "direction": "CASH_OUT",
+      "corridor": "NGN",
+      "agentId": "agent-lagos",
+      "lockLatencyMs": 52,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x05a7aaa36741ad7a0371a3eb50b7943b5de69a2aadd6ac3a2a88a51c1fc5e5dd00000000"
+    },
+    {
+      "cycle": 24,
+      "tradeId": "6a68152b-fca8-4468-8ccf-ef38e482a8a9",
+      "direction": "CASH_IN",
+      "corridor": "PHP",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 54,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    },
+    {
+      "cycle": 25,
+      "tradeId": "e1e50cd6-23c9-44b9-9c89-911475169825",
+      "direction": "CASH_OUT",
+      "corridor": "IDR",
+      "agentId": "agent-jakarta",
+      "lockLatencyMs": 50,
+      "settleLatencyMs": 1,
+      "channelOutpoint": "0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec96000000000"
+    }
+  ],
+  "adversarial": [
+    {
+      "id": 1,
+      "name": "wrong_preimage_rejected",
+      "passed": true,
+      "latencyMs": 102,
+      "evidence": "HTTP 400 Bad Request code=\"PREIMAGE_MISMATCH\""
+    },
+    {
+      "id": 2,
+      "name": "premature_preimage_rejected",
+      "passed": true,
+      "latencyMs": 2,
+      "evidence": "HTTP 400 Bad Request code=\"PREMATURE_PREIMAGE\""
+    },
+    {
+      "id": 3,
+      "name": "parse_invoice_tamper_guard",
+      "passed": true,
+      "latencyMs": 13,
+      "evidence": "Rejected mismatched amount, payment_hash, and payee_pubkey before send_payment"
+    },
+    {
+      "id": 4,
+      "name": "double_settle_replay_idempotency",
+      "passed": true,
+      "latencyMs": 3,
+      "evidence": "Replay HTTP 409 Conflict code=\"INVALID_TRANSITION\", persisted status=SETTLED"
+    },
+    {
+      "id": 5,
+      "name": "concurrent_release_cancel_race",
+      "passed": true,
+      "latencyMs": 109,
+      "evidence": "release=200 OK, cancel=409 Conflict, final=SETTLED"
+    },
+    {
+      "id": 6,
+      "name": "open_invoice_cancel",
+      "passed": true,
+      "latencyMs": 15,
+      "evidence": "API=200 OK, fnn invoice status=Cancelled"
+    },
+    {
+      "id": 7,
+      "name": "received_invoice_unauthorized_settle",
+      "passed": true,
+      "latencyMs": 89,
+      "evidence": "rejected=true fnn_error=\"preimage mismatch: Hash mismatch\""
+    },
+    {
+      "id": 8,
+      "name": "over_capacity_cap_guard",
+      "passed": true,
+      "latencyMs": 0,
+      "evidence": "HTTP 400 Bad Request code=\"TRADE_CAP_EXCEEDED\""
+    },
+    {
+      "id": 9,
+      "name": "circular_rebalance_self_payment",
+      "passed": true,
+      "latencyMs": 15,
+      "evidence": "HTTP 200 OK paymentHash=0x711b31474eb0e629da09ed8e6c081bbc72d3a515b0039916eabc0ffe64854aca"
+    },
+    {
+      "id": 10,
+      "name": "external_settle_reconciliation_sync",
+      "passed": true,
+      "latencyMs": 213,
+      "evidence": "Direct fnn settle_invoice synced via GET /api/trades/:id -> SETTLED"
+    }
+  ]
+}
