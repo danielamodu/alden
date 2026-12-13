@@ -191,7 +191,7 @@
   - **Done when:** 25/25 benchmark cycles and 10/10 adversarial tests pass reproducibly.
   - **Verification:** Run `pnpm verify:proofs` and inspect `docs/PROOF_REPORT.md`.
 
-- [ ] **M4.2 `[Parallel-B]` — Automated Demo Liquidity Loop & Playwright E2E Suite** *(Dec 14)*
+- [x] **M4.2 `[Parallel-B]` — Automated Demo Liquidity Loop & Playwright E2E Suite** *(Dec 14)*
   - **Depends on:** `M3.I2`
   - **Parallel safety:** Safe to **author** in parallel with `M4.1` (Batch 4 — disjoint files; **run live E2E sequentially in `M4.I`**)
   - **Files touched:** `crates/kasa-api/src/liquidity_loop.rs`, `playwright.config.ts`, `tests/e2e/kasa.spec.ts`
@@ -201,7 +201,7 @@
 
 ### Integration Gate 4 (`M4.I`)
 
-- [ ] **M4.I — Integration: Sequential Full Verification Pyramid & Live `PROOF_REPORT.json` Wiring** *(Dec 14)*
+- [x] **M4.I — Integration: Sequential Full Verification Pyramid & Live `PROOF_REPORT.json` Wiring** *(Dec 14)*
   - **Depends on:** `M4.1`, `M4.2`
   - **Parallel safety:** Sequential (integration gate closing Batch 4; executes live node suites one after another)
   - **Files touched:** `package.json` *(root `verify:proofs` & `test:e2e` scripts)*, `docs/PROOF_REPORT.json`, `docs/PROOF_REPORT.md`
