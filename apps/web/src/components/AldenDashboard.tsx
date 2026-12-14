@@ -915,7 +915,7 @@ export function AldenDashboard() {
                 <span>Activity</span>
               </span>
               {trades.length > 0 ? (
-                <span className="font-mono-data text-[11px] text-[#5c616b]">
+                <span className="font-num text-[11px] text-[#5c616b]">
                   {trades.length}
                 </span>
               ) : null}
@@ -994,8 +994,9 @@ export function AldenDashboard() {
             </Link>
             <span className="font-medium text-[#f7f8f8]">{tabTitle}</span>
             <span className="text-[#5c616b]">&middot;</span>
-            <span className="font-mono-data text-[11px] text-[#8a8f98]">
-              {activeCorridorMeta.country} ({corridor})
+            <span className="text-[11px] text-[#8a8f98]">
+              {activeCorridorMeta.country} (
+              <span className="font-mono-data">{corridor}</span>)
             </span>
           </div>
 
@@ -1019,12 +1020,12 @@ export function AldenDashboard() {
               ))}
             </div>
 
-            <span className="hidden font-mono-data text-[11px] text-[#8a8f98] sm:inline">
+            <span className="hidden font-num text-[11px] text-[#8a8f98] sm:inline">
               1 USD ≈{" "}
               {quotedRate.toLocaleString("en-US", {
                 maximumFractionDigits: corridor === "IDR" ? 0 : 2,
               })}{" "}
-              {corridor}
+              <span className="font-mono-data">{corridor}</span>
             </span>
           </div>
         </header>
@@ -1067,13 +1068,15 @@ export function AldenDashboard() {
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                      <p className="alden-heading-silk font-mono-data text-3xl font-medium tracking-[-0.03em] sm:text-4xl">
+                      <p className="alden-heading-silk font-num text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
                         {walletInfo.balanceCkb
                           ? `${walletInfo.balanceCkb} CKB`
                           : "Up to $25.00 USD"}
                       </p>
-                      <span className="font-mono-data text-xs text-[#8a8f98]">
-                        ≈ {maxCapFiat} {corridor} max per transfer
+                      <span className="font-num text-xs text-[#8a8f98]">
+                        ≈ {maxCapFiat}{" "}
+                        <span className="font-mono-data">{corridor}</span> max
+                        per transfer
                       </span>
                     </div>
 
@@ -1135,9 +1138,12 @@ export function AldenDashboard() {
                         <p className="text-xs font-medium text-[#f7f8f8]">
                           Active Transfer · {activeStatus?.label}
                         </p>
-                        <p className="font-mono-data text-xs text-[#8a8f98]">
+                        <p className="font-num text-xs text-[#8a8f98]">
                           {trade.displayAmount} {trade.asset} &rarr;{" "}
-                          {trade.fiatAmount} {trade.corridor}
+                          {trade.fiatAmount}{" "}
+                          <span className="font-mono-data">
+                            {trade.corridor}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -1165,9 +1171,12 @@ export function AldenDashboard() {
                           className="flex items-center justify-between gap-4 py-3.5"
                         >
                           <div className="space-y-0.5">
-                            <p className="font-mono-data text-[13px] text-[#f7f8f8]">
+                            <p className="font-num text-[13px] font-medium text-[#f7f8f8]">
                               {item.displayAmount} {item.asset} &rarr;{" "}
-                              {item.fiatAmount} {item.corridor}
+                              {item.fiatAmount}{" "}
+                              <span className="font-mono-data">
+                                {item.corridor}
+                              </span>
                             </p>
                             <div className="flex items-center gap-2 text-[11px] text-[#8a8f98]">
                               <span
@@ -1205,15 +1214,15 @@ export function AldenDashboard() {
                       fill
                       sizes="560px"
                       quality={60}
-                      className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
+                      className="pointer-events-none select-none object-cover object-right opacity-[0.24] grayscale"
                     />
                     <div
                       aria-hidden
                       className="pointer-events-none absolute inset-0"
                       style={{
                         background: [
-                          "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.82) 52%, rgba(8,9,10,0.45) 100%)",
-                          "linear-gradient(to bottom, #08090a 0%, transparent 30%, rgba(8,9,10,0.88) 100%)",
+                          "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.82) 52%, rgba(8,9,10,0.42) 100%)",
+                          "linear-gradient(to bottom, #08090a 0%, transparent 28%, rgba(8,9,10,0.88) 100%)",
                         ].join(", "),
                       }}
                     />
@@ -1225,6 +1234,17 @@ export function AldenDashboard() {
                         Your completed conversions, protected holds, and
                         verifiable receipts appear here.
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => setTab("convert")}
+                        className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#f7f8f8] underline decoration-white/25 underline-offset-4 transition-colors hover:decoration-white/60"
+                      >
+                        <span>Start a transfer</span>
+                        <HugeiconsIcon
+                          icon={ArrowRight02Icon}
+                          className="size-3.5"
+                        />
+                      </button>
                     </div>
                   </div>
                 )}
@@ -1241,7 +1261,7 @@ export function AldenDashboard() {
                       onClick={() => handleSelectCorridor(c.code)}
                       className={`relative cursor-pointer px-5 py-4 text-left transition-colors sm:px-6 ${
                         selected
-                          ? "bg-white/[0.04]"
+                          ? "bg-white/[0.05]"
                           : "bg-transparent hover:bg-white/[0.02]"
                       }`}
                     >
@@ -1259,12 +1279,12 @@ export function AldenDashboard() {
                           {c.code}
                         </span>
                       </div>
-                      <p className="mt-1.5 font-mono-data text-base font-medium text-[#f7f8f8]">
+                      <p className="mt-1.5 font-num text-lg font-semibold text-[#f7f8f8]">
                         {c.rate.toLocaleString("en-US", {
                           maximumFractionDigits: c.code === "IDR" ? 0 : 2,
                         })}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#6e737d]">
+                      <p className="mt-0.5 font-num text-[11px] text-[#6e737d]">
                         {c.feePct}% fee
                       </p>
                     </button>
@@ -1276,20 +1296,20 @@ export function AldenDashboard() {
             {/* Right Column: Edge-to-Edge Quick Converter + Payout Strip */}
             <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] divide-y divide-white/[0.06] bg-[#090a0d]">
               {/* Top: Full-Height Quick Converter */}
-              <section className="flex min-h-0 flex-col justify-between p-6 sm:p-7">
-                <div className="space-y-5">
+              <section className="flex min-h-0 flex-col p-6 sm:p-7">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
                       Quick Converter
                     </h2>
-                    <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
+                    <div className="flex items-center gap-0.5 rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setDirection("CASH_OUT")}
-                        className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
                           direction === "CASH_OUT"
-                            ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
-                            : "text-[#8a8f98]"
+                            ? "bg-[#f7f8f8] font-semibold text-[#08090a]"
+                            : "text-[#8a8f98] hover:text-[#f7f8f8]"
                         }`}
                       >
                         Cash Out
@@ -1297,10 +1317,10 @@ export function AldenDashboard() {
                       <button
                         type="button"
                         onClick={() => setDirection("CASH_IN")}
-                        className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${
                           direction === "CASH_IN"
-                            ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
-                            : "text-[#8a8f98]"
+                            ? "bg-[#f7f8f8] font-semibold text-[#08090a]"
+                            : "text-[#8a8f98] hover:text-[#f7f8f8]"
                         }`}
                       >
                         Add USD
@@ -1322,19 +1342,19 @@ export function AldenDashboard() {
                           setErrorMessage(null);
                           setAmountInput(e.target.value);
                         }}
-                        className="w-32 bg-transparent font-mono-data text-3xl font-medium text-[#f7f8f8] outline-none"
+                        className="w-32 bg-transparent font-num text-3xl font-semibold text-[#f7f8f8] outline-none"
                       />
 
-                      <div className="flex items-center gap-1 text-xs">
+                      <div className="flex items-center gap-0.5 rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5 text-[11px]">
                         {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
                           <button
                             key={sym}
                             type="button"
                             onClick={() => handleAssetChange(sym)}
-                            className={`cursor-pointer rounded-md px-2.5 py-1 font-mono-data transition-colors ${
+                            className={`cursor-pointer rounded-full px-3 py-1 font-num transition-colors ${
                               asset === sym
-                                ? "bg-white/[0.12] font-medium text-[#f7f8f8]"
-                                : "text-[#6e737d] hover:text-[#f7f8f8]"
+                                ? "bg-[#f7f8f8] font-semibold text-[#08090a]"
+                                : "text-[#8a8f98] hover:text-[#f7f8f8]"
                             }`}
                           >
                             {sym}
@@ -1350,31 +1370,31 @@ export function AldenDashboard() {
                             key={preset}
                             type="button"
                             onClick={() => setAmountInput(preset)}
-                            className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono-data text-[11px] transition-colors ${
+                            className={`cursor-pointer rounded-lg border px-3 py-1.5 font-num text-xs font-medium transition-colors ${
                               amountInput === preset
-                                ? "border-white/[0.24] bg-white/[0.08] text-[#f7f8f8]"
-                                : "border-white/[0.07] text-[#8a8f98] hover:text-[#f7f8f8]"
+                                ? "border-white/[0.3] bg-white/[0.12] text-[#f7f8f8]"
+                                : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-[#f7f8f8]"
                             }`}
                           >
                             {preset} {asset}
                           </button>
                         ))}
                       </div>
-                      <span className="font-mono-data text-[11px] text-[#5c616b]">
+                      <span className="font-num text-[11px] text-[#5c616b]">
                         Max {MAX_DEMO_CAP[asset]}
                       </span>
                     </div>
                   </div>
 
                   {/* Payout Readout */}
-                  <div className="border-y border-white/[0.06] py-5">
+                  <div className="border-y border-white/[0.06] py-4">
                     <p className="text-xs text-[#8a8f98]">
                       {direction === "CASH_OUT"
                         ? "You receive in local cash"
                         : "Local cash you send"}
                     </p>
-                    <div className="mt-2 flex items-baseline gap-2.5">
-                      <span className="font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-4xl">
+                    <div className="mt-1.5 flex items-baseline gap-2.5">
+                      <span className="font-num text-3xl font-semibold tracking-[-0.03em] text-[#f7f8f8] sm:text-4xl">
                         <GlassCounter
                           value={fiatNumeric}
                           follow
@@ -1384,7 +1404,7 @@ export function AldenDashboard() {
                           }}
                         />
                       </span>
-                      <span className="font-mono-data text-sm text-[#8a8f98]">
+                      <span className="font-mono-data text-xs text-[#8a8f98]">
                         {corridor}
                       </span>
                     </div>
@@ -1392,30 +1412,32 @@ export function AldenDashboard() {
 
                   {/* Rate & Fee Rows */}
                   <div className="divide-y divide-white/[0.06] text-xs">
-                    <div className="flex justify-between py-3">
+                    <div className="flex justify-between py-2.5">
                       <span className="text-[#8a8f98]">Exchange rate</span>
-                      <span className="font-mono-data text-[#f7f8f8]">
+                      <span className="font-num font-medium text-[#f7f8f8]">
                         1 {asset} ={" "}
                         {quotedRate.toLocaleString("en-US", {
                           maximumFractionDigits: corridor === "IDR" ? 0 : 2,
                         })}{" "}
-                        {corridor}
+                        <span className="font-mono-data">{corridor}</span>
                       </span>
                     </div>
-                    <div className="flex justify-between py-3">
+                    <div className="flex justify-between py-2.5">
                       <span className="text-[#8a8f98]">Fee</span>
-                      <span className="font-mono-data text-[#f7f8f8]">
+                      <span className="font-num font-medium text-[#f7f8f8]">
                         {(quotedFeeBps / 100).toFixed(2)}%
                       </span>
                     </div>
-                    <div className="flex justify-between py-3">
+                    <div className="flex justify-between py-2.5">
                       <span className="text-[#8a8f98]">Cash desk</span>
-                      <span className="text-[#f7f8f8]">{matchedDeskLabel}</span>
+                      <span className="font-medium text-[#f7f8f8]">
+                        {matchedDeskLabel}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-4">
+                <div className="mt-5">
                   <GlassButton
                     type="button"
                     size="md"
@@ -1434,6 +1456,32 @@ export function AldenDashboard() {
                   >
                     Continue to transfer
                   </GlassButton>
+                </div>
+
+                <div className="mt-auto border-t border-white/[0.06] pt-4">
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#5c616b]">
+                    Protection
+                  </p>
+                  <div className="divide-y divide-white/[0.05] text-xs">
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-[#8a8f98]">Release control</span>
+                      <span className="font-medium text-[#f7f8f8]">
+                        Device only
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-[#8a8f98]">Settlement speed</span>
+                      <span className="font-medium text-[#f7f8f8]">
+                        Under 1 second
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-[#8a8f98]">Custody</span>
+                      <span className="font-medium text-[#30d158]">
+                        Zero platform hold
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -1464,7 +1512,7 @@ export function AldenDashboard() {
         {tab === "convert" ? (
           <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-[1.35fr_1fr] lg:divide-x lg:divide-y-0">
             {/* Left Stage */}
-            <section className="flex min-h-0 flex-col justify-between p-6 sm:p-8">
+            <section className="flex min-h-0 flex-col p-6 sm:p-8">
               {!trade ? (
                 <>
                   <div className="space-y-6">
@@ -1500,15 +1548,15 @@ export function AldenDashboard() {
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
+                      <div className="flex items-center gap-0.5 rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5 text-[11px]">
                         {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
                           <button
                             key={sym}
                             type="button"
                             onClick={() => handleAssetChange(sym)}
-                            className={`cursor-pointer rounded-full px-3 py-1 font-mono-data transition-colors ${
+                            className={`cursor-pointer rounded-full px-3 py-1 font-num transition-colors ${
                               asset === sym
-                                ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
+                                ? "bg-[#f7f8f8] font-semibold text-[#08090a]"
                                 : "text-[#8a8f98] hover:text-[#f7f8f8]"
                             }`}
                           >
@@ -1532,7 +1580,7 @@ export function AldenDashboard() {
                               setErrorMessage(null);
                               setAmountInput(e.target.value);
                             }}
-                            className="w-28 bg-transparent font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8] outline-none sm:text-4xl"
+                            className="w-28 bg-transparent font-num text-3xl font-semibold tracking-[-0.03em] text-[#f7f8f8] outline-none sm:text-4xl"
                           />
                           <span className="font-mono-data text-xs text-[#8a8f98]">
                             {asset}
@@ -1542,7 +1590,7 @@ export function AldenDashboard() {
                         <span className="text-[#5c616b]">&rarr;</span>
 
                         <div className="inline-flex items-baseline gap-2.5">
-                          <span className="font-mono-data text-[36px] leading-none font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-[46px]">
+                          <span className="font-num text-[36px] leading-none font-semibold tracking-[-0.03em] text-[#f7f8f8] sm:text-[46px]">
                             <GlassCounter
                               value={fiatNumeric}
                               follow
@@ -1570,10 +1618,10 @@ export function AldenDashboard() {
                                 setErrorMessage(null);
                                 setAmountInput(preset);
                               }}
-                              className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono-data text-[11px] transition-colors ${
+                              className={`cursor-pointer rounded-lg border px-3 py-1.5 font-num text-xs font-medium transition-colors ${
                                 amountInput === preset
-                                  ? "border-white/[0.24] bg-white/[0.08] text-[#f7f8f8]"
-                                  : "border-white/[0.07] bg-transparent text-[#8a8f98] hover:text-[#f7f8f8]"
+                                  ? "border-white/[0.3] bg-white/[0.12] text-[#f7f8f8]"
+                                  : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-[#f7f8f8]"
                               }`}
                             >
                               {preset} {asset}
@@ -1582,7 +1630,7 @@ export function AldenDashboard() {
                         </div>
 
                         <span
-                          className={`font-mono-data text-[11px] ${
+                          className={`font-num text-[11px] ${
                             exceedsCap ? "text-[#e5484d]" : "text-[#5c616b]"
                           }`}
                         >
@@ -1592,30 +1640,30 @@ export function AldenDashboard() {
                     </div>
 
                     <div className="divide-y divide-white/[0.06] border-t border-white/[0.07] text-[13px]">
-                      <div className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="flex items-center justify-between gap-4 py-3">
                         <span className="text-[#8a8f98]">Exchange rate</span>
-                        <span className="font-mono-data text-[#f7f8f8]">
+                        <span className="font-num font-medium text-[#f7f8f8]">
                           1 {asset} ={" "}
                           {quotedRate.toLocaleString("en-US", {
                             maximumFractionDigits: corridor === "IDR" ? 0 : 2,
                           })}{" "}
-                          {corridor}
+                          <span className="font-mono-data">{corridor}</span>
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="flex items-center justify-between gap-4 py-3">
                         <span className="text-[#8a8f98]">Transfer fee</span>
-                        <span className="font-mono-data text-[#f7f8f8]">
+                        <span className="font-num font-medium text-[#f7f8f8]">
                           {(quotedFeeBps / 100).toFixed(2)}%
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="flex items-center justify-between gap-4 py-3">
                         <span className="text-[#8a8f98]">
                           Payout destination
                         </span>
                         <div className="flex items-center gap-3 text-right">
-                          <span className="text-[#f7f8f8]">
+                          <span className="font-medium text-[#f7f8f8]">
                             {payoutSummary}
                           </span>
                           <button
@@ -1628,16 +1676,16 @@ export function AldenDashboard() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="flex items-center justify-between gap-4 py-3">
                         <span className="text-[#8a8f98]">Cash desk</span>
-                        <span className="text-[#f7f8f8]">
+                        <span className="font-medium text-[#f7f8f8]">
                           {matchedDeskLabel}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-4">
+                  <div className="mt-6 space-y-3">
                     {errorMessage ? (
                       <p role="alert" className="text-xs text-[#e5484d]">
                         {errorMessage}
@@ -1671,6 +1719,33 @@ export function AldenDashboard() {
                           ? "Start Protected Transfer"
                           : "Request Dollar Transfer"}
                     </GlassButton>
+                  </div>
+
+                  <div className="mt-auto grid grid-cols-3 gap-4 border-t border-white/[0.06] pt-5">
+                    <div className="space-y-1">
+                      <p className="font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#5c616b]">
+                        01 Lock funds
+                      </p>
+                      <p className="text-xs font-medium text-[#f7f8f8]">
+                        Rate &amp; destination fixed
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#5c616b]">
+                        02 Cash arrives
+                      </p>
+                      <p className="text-xs font-medium text-[#f7f8f8]">
+                        Paid to your bank or wallet
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#5c616b]">
+                        03 Slide to release
+                      </p>
+                      <p className="text-xs font-medium text-[#f7f8f8]">
+                        Only your device unlocks
+                      </p>
+                    </div>
                   </div>
                 </>
               ) : (
@@ -1713,10 +1788,11 @@ export function AldenDashboard() {
                           ? "Cash Out"
                           : "Add Dollars"}
                       </p>
-                      <p className="mt-2 font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8]">
+                      <p className="mt-2 font-num text-3xl font-semibold tracking-[-0.03em] text-[#f7f8f8]">
                         {trade.displayAmount} {trade.asset}{" "}
                         <span className="text-[#5c616b]">&rarr;</span>{" "}
-                        {trade.fiatAmount} {trade.corridor}
+                        {trade.fiatAmount}{" "}
+                        <span className="font-mono-data">{trade.corridor}</span>
                       </p>
                     </div>
 
@@ -1934,27 +2010,37 @@ export function AldenDashboard() {
                                   : "text-[#8a8f98] hover:text-[#f7f8f8]"
                               }`}
                             >
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    agent.online
-                                      ? "bg-[#30d158]"
-                                      : "bg-[#5c616b]"
-                                  }`}
-                                />
-                                <span className="text-xs font-medium">
-                                  {cleanDeskName(agent.displayName)}
-                                </span>
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      agent.online
+                                        ? "bg-[#30d158]"
+                                        : "bg-[#5c616b]"
+                                    }`}
+                                  />
+                                  <span className="text-xs font-medium">
+                                    {cleanDeskName(agent.displayName)}
+                                  </span>
+                                </div>
+                                <p className="pl-3.5 text-[11px] text-[#6e737d]">
+                                  {activeCorridorMeta.rails
+                                    .slice(0, 3)
+                                    .join(" · ")}{" "}
+                                  &middot; &lt; 1s settlement
+                                </p>
                               </div>
-                              <div className="text-right font-mono-data">
-                                <p className="text-xs text-[#f7f8f8]">
+                              <div className="text-right font-num">
+                                <p className="text-xs font-medium text-[#f7f8f8]">
                                   {rate.toLocaleString("en-US", {
                                     maximumFractionDigits:
                                       corridor === "IDR" ? 0 : 2,
                                   })}{" "}
-                                  {corridor}
+                                  <span className="font-mono-data">
+                                    {corridor}
+                                  </span>
                                 </p>
-                                <p className="text-[10px] text-[#5c616b]">
+                                <p className="text-[11px] text-[#5c616b]">
                                   {(agent.feeBps / 100).toFixed(2)}% fee
                                 </p>
                               </div>
@@ -1963,24 +2049,63 @@ export function AldenDashboard() {
                         })
                       ) : (
                         <div className="flex items-center justify-between py-3.5 text-xs">
-                          <div className="flex items-center gap-2 text-[#f7f8f8]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-                            <span className="font-medium">
-                              {activeCorridorMeta.country} Cash Desk
-                            </span>
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 text-[#f7f8f8]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
+                              <span className="font-medium">
+                                {activeCorridorMeta.country} Cash Desk
+                              </span>
+                            </div>
+                            <p className="pl-3.5 text-[11px] text-[#6e737d]">
+                              {activeCorridorMeta.rails
+                                .slice(0, 3)
+                                .join(" · ")}{" "}
+                              &middot; &lt; 1s settlement
+                            </p>
                           </div>
-                          <span className="font-mono-data text-[#f7f8f8]">
-                            {activeCorridorMeta.fallbackRate.toLocaleString(
-                              "en-US",
-                              {
-                                maximumFractionDigits:
-                                  corridor === "IDR" ? 0 : 2,
-                              },
-                            )}{" "}
-                            {corridor}
-                          </span>
+                          <div className="text-right font-num">
+                            <p className="font-medium text-[#f7f8f8]">
+                              {activeCorridorMeta.fallbackRate.toLocaleString(
+                                "en-US",
+                                {
+                                  maximumFractionDigits:
+                                    corridor === "IDR" ? 0 : 2,
+                                },
+                              )}{" "}
+                              <span className="font-mono-data">{corridor}</span>
+                            </p>
+                            <p className="text-[11px] text-[#5c616b]">
+                              0.15% fee
+                            </p>
+                          </div>
                         </div>
                       )}
+                    </div>
+
+                    <div className="mt-6">
+                      <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#5c616b]">
+                        Corridor Details
+                      </p>
+                      <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
+                        <div className="flex items-center justify-between py-2.5">
+                          <span className="text-[#8a8f98]">Supported rails</span>
+                          <span className="font-medium text-[#f7f8f8]">
+                            {activeCorridorMeta.rails.join(" · ")}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between py-2.5">
+                          <span className="text-[#8a8f98]">Transfer limit</span>
+                          <span className="font-num font-medium text-[#f7f8f8]">
+                            Up to {MAX_DEMO_CAP[asset]} {asset}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between py-2.5">
+                          <span className="text-[#8a8f98]">Settlement</span>
+                          <span className="font-medium text-[#30d158]">
+                            Instant (&lt; 1s)
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -2053,7 +2178,7 @@ export function AldenDashboard() {
                   fill
                   sizes="480px"
                   quality={60}
-                  className="pointer-events-none select-none object-cover object-right opacity-[0.12] grayscale"
+                  className="pointer-events-none select-none object-cover object-right opacity-[0.20] grayscale"
                 />
                 <div
                   aria-hidden
@@ -2165,9 +2290,12 @@ export function AldenDashboard() {
                                 : "Add Dollars"}
                             </span>
                           </div>
-                          <p className="font-mono-data text-sm text-[#f7f8f8]">
+                          <p className="font-num text-sm font-medium text-[#f7f8f8]">
                             {item.displayAmount} {item.asset} &rarr;{" "}
-                            {item.fiatAmount} {item.corridor}
+                            {item.fiatAmount}{" "}
+                            <span className="font-mono-data">
+                              {item.corridor}
+                            </span>
                           </p>
                         </div>
 
@@ -2252,20 +2380,21 @@ export function AldenDashboard() {
                 <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
                   <div className="flex justify-between py-3.5">
                     <span className="text-[#8a8f98]">Total transfers</span>
-                    <span className="font-mono-data text-[#f7f8f8]">
+                    <span className="font-num font-medium text-[#f7f8f8]">
                       {trades.length}
                     </span>
                   </div>
                   <div className="flex justify-between py-3.5">
                     <span className="text-[#8a8f98]">Completed</span>
-                    <span className="font-mono-data text-[#30d158]">
+                    <span className="font-num font-medium text-[#30d158]">
                       {completedTradesCount}
                     </span>
                   </div>
                   <div className="flex justify-between py-3.5">
                     <span className="text-[#8a8f98]">Default corridor</span>
-                    <span className="font-mono-data text-[#f7f8f8]">
-                      {activeCorridorMeta.country} ({corridor})
+                    <span className="font-medium text-[#f7f8f8]">
+                      {activeCorridorMeta.country} (
+                      <span className="font-mono-data">{corridor}</span>)
                     </span>
                   </div>
                   <div className="flex justify-between py-3.5">
@@ -2303,7 +2432,7 @@ export function AldenDashboard() {
           <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <form
               onSubmit={handleSavePreferences}
-              className="flex min-h-0 flex-col justify-between p-6 sm:p-8"
+              className="flex min-h-0 flex-col p-6 sm:p-8"
             >
               <div className="space-y-6">
                 <div>
@@ -2326,8 +2455,8 @@ export function AldenDashboard() {
                           onClick={() => handleSelectCorridor(code)}
                           className={`h-9 cursor-pointer rounded-xl border text-xs font-medium transition-colors ${
                             corridor === code
-                              ? "border-white/[0.28] bg-white/[0.08] text-[#f7f8f8]"
-                              : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:text-[#f7f8f8]"
+                              ? "border-white/[0.3] bg-white/[0.12] text-[#f7f8f8]"
+                              : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:border-white/[0.16] hover:text-[#f7f8f8]"
                           }`}
                         >
                           {CORRIDOR_META[code].country} ({code})
@@ -2349,8 +2478,8 @@ export function AldenDashboard() {
                         onClick={() => setPayoutRail(rail)}
                         className={`h-9 cursor-pointer rounded-xl border text-xs font-medium transition-colors ${
                           payoutRail === rail
-                            ? "border-white/[0.28] bg-white/[0.08] text-[#f7f8f8]"
-                            : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:text-[#f7f8f8]"
+                            ? "border-white/[0.3] bg-white/[0.12] text-[#f7f8f8]"
+                            : "border-white/[0.08] bg-white/[0.02] text-[#8a8f98] hover:border-white/[0.16] hover:text-[#f7f8f8]"
                         }`}
                       >
                         {rail}
@@ -2377,7 +2506,7 @@ export function AldenDashboard() {
                 </div>
               </div>
 
-              <div className="pt-4">
+              <div className="mt-6">
                 <GlassButton
                   type="submit"
                   size="md"
