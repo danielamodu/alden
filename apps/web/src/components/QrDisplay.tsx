@@ -1,8 +1,14 @@
 "use client";
 
-import { Check, Copy, QrCode } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  CheckmarkCircle02Icon,
+  Copy01Icon,
+  QrCodeIcon,
+} from "@hugeicons/core-free-icons";
 import QRCode from "qrcode";
 import React, { useEffect, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass";
 
 interface QrDisplayProps {
   value: string;
@@ -13,8 +19,8 @@ interface QrDisplayProps {
 
 export function QrDisplay({
   value,
-  label = "In-person Release QR",
-  caption = "Show this to the desk operator to complete cash handoff.",
+  label = "In-Person Release QR",
+  caption = "Present this QR code or recovery key to complete fiat handoff.",
   darkSurface = true,
 }: QrDisplayProps) {
   const [dataUrl, setDataUrl] = useState<string>("");
@@ -23,11 +29,11 @@ export function QrDisplay({
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(value, {
-      width: 220,
+      width: 240,
       margin: 2,
       color: {
-        dark: "#1F1E1C",
-        light: "#F3F1EC",
+        dark: "#08090a",
+        light: "#f7f8f8",
       },
     })
       .then((url) => {
@@ -45,7 +51,7 @@ export function QrDisplay({
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Ignore clipboard failures in restricted contexts.
     }
@@ -53,56 +59,48 @@ export function QrDisplay({
 
   return (
     <div
-      className={`rounded-[22px] p-4 border ${
+      className={`space-y-4 rounded-2xl border p-4 ${
         darkSurface
-          ? "bg-white/5 border-white/15 text-[#F3F1EC]"
-          : "bg-[var(--surface-primary)] border-[var(--border-subtle)] text-[var(--ink-primary)]"
+          ? "border-white/[0.1] bg-[#141517] text-[#f7f8f8]"
+          : "border-white/[0.08] bg-[#0e0f11] text-[#f7f8f8]"
       }`}
     >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] opacity-80">
-          <QrCode className="w-3.5 h-3.5 text-[#E2664B]" strokeWidth={1.75} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-mono-data text-[11px] uppercase tracking-[0.12em] text-[#8a8f98]">
+          <HugeiconsIcon icon={QrCodeIcon} className="size-3.5 text-[#f7f8f8]" />
           <span>{label}</span>
         </div>
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
+          material="clear"
           onClick={handleCopy}
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-transform active:scale-[0.97] ${
-            darkSurface
-              ? "bg-white/10 hover:bg-white/20 text-[#F3F1EC]"
-              : "bg-[var(--surface-secondary)] hover:opacity-85 text-[var(--ink-primary)]"
-          }`}
+          icon={
+            <HugeiconsIcon
+              icon={copied ? CheckmarkCircle02Icon : Copy01Icon}
+            />
+          }
+          iconPosition="start"
         >
-          {copied ? (
-            <>
-              <Check className="w-3 h-3 text-[#6E8A6A]" strokeWidth={2} />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3" strokeWidth={1.75} />
-              <span>Copy Recovery Key</span>
-            </>
-          )}
-        </button>
+          {copied ? "Copied" : "Copy Key"}
+        </GlassButton>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center gap-4">
-        <div className="rounded-xl bg-[#F3F1EC] p-2 shrink-0 shadow-inner">
+      <div className="flex flex-col items-center gap-4 sm:flex-row">
+        <div className="shrink-0 rounded-xl bg-[#f7f8f8] p-2">
           {dataUrl ? (
             <img
               src={dataUrl}
-              alt="Kasa release QR code"
-              className="w-28 h-28 rounded-lg block"
+              alt="Alden release QR code"
+              className="block h-28 w-28 rounded-lg"
             />
           ) : (
-            <div className="w-28 h-28 rounded-lg bg-[#EFEBE2] animate-pulse" />
+            <div className="h-28 w-28 animate-pulse rounded-lg bg-neutral-300" />
           )}
         </div>
-        <div className="space-y-1.5 text-center sm:text-left min-w-0">
-          <p className="text-xs leading-relaxed opacity-85">{caption}</p>
-          <p className="font-mono-telemetry text-[11px] opacity-60 truncate">
-            {value.slice(0, 14)}…{value.slice(-10)}
+        <div className="min-w-0 space-y-2 text-center sm:text-left">
+          <p className="text-xs leading-relaxed text-[#8a8f98]">{caption}</p>
+          <p className="truncate font-mono-data text-[11px] text-[#f7f8f8]/80">
+            {value.slice(0, 16)}…{value.slice(-10)}
           </p>
         </div>
       </div>

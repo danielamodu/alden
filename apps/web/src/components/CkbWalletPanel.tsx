@@ -1,11 +1,29 @@
 "use client";
 
 import { ccc } from "@ckb-ccc/connector-react";
-import { ExternalLink, ShieldCheck, Wallet } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  LinkSquare02Icon,
+  Shield01Icon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons";
 import React, { useEffect, useState } from "react";
-import { useKasaTheme } from "./Providers";
+import {
+  GlassPopover,
+  GlassPopoverClose,
+  GlassPopoverContent,
+  GlassPopoverDescription,
+  GlassPopoverTitle,
+  GlassPopoverTrigger,
+} from "@/components/liquid-glass/glass-popover";
+import { GlassButton } from "@/components/liquid-glass";
+import { useAldenContext } from "./Providers";
 
-function InnerWalletInspector() {
+interface CkbWalletPanelProps {
+  compact?: boolean;
+}
+
+function InnerWalletPopover({ compact = false }: CkbWalletPanelProps) {
   const { open, disconnect, wallet } = ccc.useCcc();
   const signer = ccc.useSigner();
   const [address, setAddress] = useState<string | null>(null);
@@ -42,81 +60,150 @@ function InnerWalletInspector() {
     };
   }, [signer]);
 
-  return (
-    <div className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-primary)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-          <Wallet className="w-3.5 h-3.5 text-[#E2664B]" strokeWidth={1.75} />
-          <span>Optional CKB Pudge Wallet Inspector (JoyID / CCC)</span>
-        </div>
-        {address ? (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--status-settled-bg)] text-[var(--status-settled-ink)]">
-              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-              {wallet?.name ?? "Connected"}
-            </span>
-            <span className="font-mono-telemetry text-xs text-[var(--ink-secondary)]">
-              {address.slice(0, 12)}…{address.slice(-8)}
-            </span>
-            <span className="font-semibold tabular-nums text-[var(--ink-primary)]">
-              {loading ? "Loading…" : `${balanceCkb ?? "0"} CKB`}
-            </span>
-            <a
-              href={`https://pudge.explorer.nervos.org/address/${address}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-[var(--telemetry-info-ink)] hover:underline"
-            >
-              Explorer <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
-            </a>
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--ink-secondary)]">
-            Connect JoyID or any CKB wallet to inspect on-chain Pudge balances alongside live Fiber liquidity.
-          </p>
-        )}
-      </div>
-
-      <div className="shrink-0">
-        {address ? (
-          <button
-            type="button"
-            onClick={() => disconnect()}
-            className="px-4 py-2 rounded-full text-xs font-medium border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--ink-primary)] hover:opacity-85 transition"
-          >
-            Disconnect Wallet
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => open()}
-            className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)] hover:opacity-90 active:scale-[0.985] transition"
-          >
-            Connect JoyID / CKB
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function CkbWalletPanel() {
-  const { cccReady } = useKasaTheme();
-
-  if (!cccReady) {
+  if (!compact) {
     return (
-      <div className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-primary)] p-5 sm:p-6 flex items-center justify-between">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0e0f11] p-5 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <div className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-            Optional CKB Pudge Wallet Inspector (JoyID / CCC)
+          <div className="flex items-center gap-2 font-mono-data text-[11px] uppercase tracking-[0.12em] text-[#8a8f98]">
+            <HugeiconsIcon icon={Wallet01Icon} className="size-3.5 text-[#f7f8f8]" />
+            <span>CKB Pudge Wallet Inspector (JoyID / CCC)</span>
           </div>
-          <p className="text-sm text-[var(--ink-secondary)]">
-            Initializing CKB Pudge wallet connector…
-          </p>
+          {address ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#30d158]/30 bg-[#30d158]/10 px-2.5 py-0.5 text-xs font-medium text-[#30d158]">
+                <HugeiconsIcon icon={Shield01Icon} className="size-3.5" />
+                {wallet?.name ?? "Connected"}
+              </span>
+              <span className="font-mono-data text-xs text-[#8a8f98]">
+                {address.slice(0, 12)}…{address.slice(-8)}
+              </span>
+              <span className="font-mono-data font-medium text-[#f7f8f8]">
+                {loading ? "Loading…" : `${balanceCkb ?? "0"} CKB`}
+              </span>
+              <a
+                href={`https://pudge.explorer.nervos.org/address/${address}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-[#8a8f98] hover:text-[#f7f8f8]"
+              >
+                Explorer
+                <HugeiconsIcon icon={LinkSquare02Icon} className="size-3" />
+              </a>
+            </div>
+          ) : (
+            <p className="text-sm text-[#8a8f98]">
+              Connect JoyID or a CKB wallet to inspect on-chain Pudge balances alongside Fiber channels.
+            </p>
+          )}
+        </div>
+
+        <div className="shrink-0">
+          {address ? (
+            <GlassButton size="md" onClick={() => disconnect()}>
+              Disconnect
+            </GlassButton>
+          ) : (
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="bg-white text-neutral-950"
+              onClick={() => open()}
+            >
+              Connect CKB
+            </GlassButton>
+          )}
         </div>
       </div>
     );
   }
 
-  return <InnerWalletInspector />;
+  return (
+    <GlassPopover from="top">
+      <GlassPopoverTrigger
+        className="!h-10 !px-3.5 !text-xs border-white/[0.12] bg-white/[0.06] text-[#f7f8f8]"
+      >
+        <HugeiconsIcon icon={Wallet01Icon} />
+        {address ? (
+          <span className="font-mono-data">
+            {loading ? "…" : `${balanceCkb ?? "0"} CKB`}
+          </span>
+        ) : (
+          <span>Wallet</span>
+        )}
+      </GlassPopoverTrigger>
+      <GlassPopoverContent over="edge" side="bottom" align="end" className="w-80">
+        <GlassPopoverTitle className="text-sm">CKB Pudge Wallet</GlassPopoverTitle>
+        <GlassPopoverDescription className="text-xs">
+          Inspect on-chain testnet balances via JoyID / CCC alongside Fiber off-chain channels.
+        </GlassPopoverDescription>
+
+        {address ? (
+          <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-black/25 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#30d158]">
+                <HugeiconsIcon icon={Shield01Icon} className="size-3.5" />
+                {wallet?.name ?? "Connected"}
+              </span>
+              <span className="font-mono-data text-[#f7f8f8]">
+                {loading ? "Loading…" : `${balanceCkb ?? "0"} CKB`}
+              </span>
+            </div>
+            <p className="font-mono-data text-[11px] text-[#8a8f98] break-all">
+              {address}
+            </p>
+            <a
+              href={`https://pudge.explorer.nervos.org/address/${address}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-[#f7f8f8] underline underline-offset-4 opacity-80 hover:opacity-100"
+            >
+              View on Pudge Explorer
+              <HugeiconsIcon icon={LinkSquare02Icon} className="size-3" />
+            </a>
+          </div>
+        ) : (
+          <p className="text-xs leading-relaxed text-[#8a8f98]">
+            Optional for judges &amp; users — Fiber Hold Invoices settle off-chain via Alden nodes without wallet popups.
+          </p>
+        )}
+
+        <div className="flex items-center justify-end gap-2">
+          {address ? (
+            <GlassPopoverClose onClick={() => disconnect()}>
+              Disconnect
+            </GlassPopoverClose>
+          ) : (
+            <>
+              <GlassPopoverClose>Close</GlassPopoverClose>
+              <GlassPopoverClose variant="solid" onClick={() => open()}>
+                Connect JoyID
+              </GlassPopoverClose>
+            </>
+          )}
+        </div>
+      </GlassPopoverContent>
+    </GlassPopover>
+  );
+}
+
+export function CkbWalletPanel({ compact = false }: CkbWalletPanelProps) {
+  const { cccReady } = useAldenContext();
+
+  if (!cccReady) {
+    if (compact) {
+      return (
+        <div className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 text-xs text-[#8a8f98]">
+          <HugeiconsIcon icon={Wallet01Icon} className="size-4" />
+          <span>Wallet</span>
+        </div>
+      );
+    }
+    return (
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0e0f11] p-5 text-xs text-[#8a8f98]">
+        Initializing CKB Pudge wallet connector…
+      </div>
+    );
+  }
+
+  return <InnerWalletPopover compact={compact} />;
 }

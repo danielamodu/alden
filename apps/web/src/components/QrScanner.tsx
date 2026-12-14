@@ -1,7 +1,15 @@
 "use client";
 
-import { Camera, CameraOff, Check, KeyRound } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Camera01Icon,
+  CameraOff01Icon,
+  CheckmarkCircle02Icon,
+  Key01Icon,
+} from "@hugeicons/core-free-icons";
 import React, { useEffect, useId, useRef, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { normalizeHex32 } from "@/lib/preimage";
 
 interface QrScannerProps {
@@ -91,7 +99,7 @@ export function QrScanner({
           ? err.message
           : "Camera permission denied or unavailable.";
       setCameraError(
-        `${msg} — paste or type the 0x release key manually below.`
+        `${msg} — paste the 0x release key manually below.`
       );
     }
   };
@@ -116,71 +124,69 @@ export function QrScanner({
   };
 
   return (
-    <div className="rounded-[20px] p-4 border border-[var(--border-subtle)] bg-[var(--surface-primary)] space-y-3.5">
+    <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0e0f11] p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <KeyRound className="w-3.5 h-3.5 text-[#E2664B]" strokeWidth={1.75} />
-          <span>Scan Release QR or Enter Key</span>
+        <div className="flex items-center gap-2 font-mono-data text-[11px] uppercase tracking-[0.12em] text-[#8a8f98]">
+          <HugeiconsIcon icon={Key01Icon} className="size-3.5 text-[#f7f8f8]" />
+          <span>Release QR or Key</span>
         </div>
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
           disabled={disabled || submitting}
           onClick={handleToggleCamera}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)] bg-[var(--surface-secondary)] hover:opacity-85 transition disabled:opacity-50"
+          icon={
+            <HugeiconsIcon
+              icon={cameraActive ? CameraOff01Icon : Camera01Icon}
+            />
+          }
+          iconPosition="start"
         >
-          {cameraActive ? (
-            <>
-              <CameraOff className="w-3.5 h-3.5" />
-              <span>Stop Camera</span>
-            </>
-          ) : (
-            <>
-              <Camera className="w-3.5 h-3.5" />
-              <span>Start Camera</span>
-            </>
-          )}
-        </button>
+          {cameraActive ? "Stop Camera" : "Scan QR"}
+        </GlassButton>
       </div>
 
       <div
         id={containerId}
         className={
           cameraActive
-            ? "w-full min-h-[200px] rounded-xl overflow-hidden bg-black/90"
+            ? "min-h-[200px] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black"
             : "hidden"
         }
       />
 
       {cameraError && (
-        <div className="rounded-xl px-3 py-2 text-xs bg-[var(--status-pending-bg)] text-[var(--status-pending-ink)]">
+        <div className="rounded-xl border border-[#f5a623]/25 bg-[#f5a623]/10 px-3 py-2 text-xs text-[#f5a623]">
           {cameraError}
         </div>
       )}
 
-      <form onSubmit={handleManualSubmit} className="space-y-2.5">
-        <input
-          type="text"
+      <form onSubmit={handleManualSubmit} className="space-y-3">
+        <GlassInput
+          size="md"
           value={manualInput}
-          onChange={(e) => setManualInput(e.target.value)}
-          placeholder="0x... (32-byte release preimage)"
+          onValueChange={(val) => setManualInput(val)}
+          placeholder="0x… (32-byte release preimage)"
+          clearLabel="Clear key"
           disabled={disabled || submitting}
-          className="w-full rounded-xl px-3.5 py-2.5 text-xs font-mono-telemetry border border-[var(--border-subtle)] bg-[var(--surface-stone)] focus:outline-none focus:border-[#E2664B]"
+          className="w-full"
+          inputClassName="font-mono-data text-xs"
         />
 
         {validationError && (
-          <div className="text-xs text-[var(--status-rejected-ink)]">
-            {validationError}
-          </div>
+          <p className="text-xs text-[#e5484d]">{validationError}</p>
         )}
 
-        <button
+        <GlassButton
           type="submit"
+          size="md"
+          material="tinted"
+          className="w-full bg-white text-neutral-950"
           disabled={disabled || submitting || !manualInput.trim()}
-          className="w-full h-10 rounded-full bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition disabled:opacity-50"
+          icon={<HugeiconsIcon icon={CheckmarkCircle02Icon} />}
+          iconPosition="start"
         >
-          <Check className="w-3.5 h-3.5 text-[#8DB588]" strokeWidth={2} />
-          <span>{submitting ? "Settling..." : submitLabel}</span>
-        </button>
+          {submitting ? "Settling…" : submitLabel}
+        </GlassButton>
       </form>
     </div>
   );
