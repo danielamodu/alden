@@ -1,0 +1,16 @@
+target
+bin
+crates
+kasa.db
+kasa.db-shm
+kasa.db-wal
+test-results
+playwright-report
+tests
+docs
+infra
+scripts
+.next
+apps/web/.next
+node_modules
+apps/web/node_modules
