@@ -236,3 +236,25 @@
   - **What to do:** Submit live custom-domain URL, repository access, demo video, and testnet proof hashes on [CKBoost](https://ckboost.netlify.app/) at least 24 hours before Dec 18, 23:59 UTC (optionally claim $20 AI tooling allowance if eligible).
   - **Done when:** CKBoost submission confirmed and every link verified in incognito.
   - **Verification:** Open CKBoost submission view and click every submitted link (live site, repo, video) confirming 200 OK.
+
+---
+
+## Milestone 3R: Alden Dark-First Liquid Glass UI Rebuild (Dec 14)
+
+- [x] **M3R.1 — Dark-First Foundation, Brand Asset (`Alden`) & Pure Flagship Landing Page (`/`) + Standalone Desk (`/desk`)** *(Dec 14)*
+  - **Depends on:** `M4.I`
+  - **Files touched:** `apps/web/public/alden-logo.png`, `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx`, `apps/web/src/components/Providers.tsx`, `apps/web/src/components/AppTopBar.tsx`, `apps/web/src/components/CkbWalletPanel.tsx`, `apps/web/src/components/QrDisplay.tsx`, `apps/web/src/components/QrScanner.tsx`, `apps/web/src/components/AldenDesk.tsx`, `apps/web/src/components/LandingShowcase.tsx`, `apps/web/src/app/desk/page.tsx`, `apps/web/src/app/page.tsx`
+  - **What to do:** Install Alden logo, switch root theme to dark-first obsidian (`#08090a`) with Geist + Geist Mono, mount `GlassToaster`, build minimal 64px `AppTopBar` + `GlassPopover` wallet inspector, refresh `QrDisplay`/`QrScanner`, move standalone customer desk to `/desk`, and build the spacious 6-act Linear/Vercel/Nile flagship landing page on `/` in plain non-technical language with Liquid Glass UI verbatim.
+  - **Verification:** Run `pnpm --filter web typecheck` (`tsc --noEmit` exits `0`), verify `http://localhost:3000/` and `http://localhost:3000/desk` visually in browser (`0` console errors), and confirm zero edits inside `apps/web/src/components/liquid-glass/`.
+
+- [ ] **M3R.2 — Alden Agent Liquidity Terminal (`/agent`)** *(Dec 14)*
+  - **Depends on:** `M3R.1`
+  - **Files touched:** `apps/web/src/app/agent/page.tsx`
+  - **What to do:** Rebuild `/agent` in the dark-first Linear/Vercel operational console aesthetic with Liquid Glass controls.
+  - **Verification:** Run `pnpm --filter web typecheck && pnpm --filter web build`.
+
+- [ ] **M3R.3 — Alden Split-Screen Demo (`/demo`) & Cryptographic Receipt (`/receipts/[id]`)** *(Dec 14)*
+  - **Depends on:** `M3R.1`
+  - **Files touched:** `apps/web/src/app/demo/page.tsx`, `apps/web/src/components/RouteMap.tsx`, `apps/web/src/components/EconomicsCompare.tsx`, `apps/web/src/app/receipts/[id]/page.tsx`, `apps/web/src/components/ReceiptCard.tsx`
+  - **What to do:** Rebuild `/demo` and `/receipts/[id]` in the Alden dark-first Liquid Glass design language.
+  - **Verification:** Run `pnpm --filter web typecheck && pnpm --filter web build`.
