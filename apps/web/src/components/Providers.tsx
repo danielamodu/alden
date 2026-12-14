@@ -1,31 +1,28 @@
 "use client";
 
 import { ccc } from "@ckb-ccc/connector-react";
-import Lenis from "lenis";
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 
-type ThemeMode = "light" | "dark";
-
-interface ThemeContextValue {
-  theme: ThemeMode;
+interface AldenContextValue {
+  theme: "dark";
   toggleTheme: () => void;
   cccReady: boolean;
 }
 
-const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+const AldenContext = createContext<AldenContextValue>({
+  theme: "dark",
   toggleTheme: () => {},
   cccReady: false,
 });
 
+export function useAldenContext() {
+  return useContext(AldenContext);
+}
+
+/** Backward-compatible alias for un-rebuilt secondary routes. */
 export function useKasaTheme() {
-  return useContext(ThemeContext);
+  return useContext(AldenContext);
 }
 
 function ClientCccProvider({ children }: { children: React.ReactNode }) {
@@ -33,8 +30,8 @@ function ClientCccProvider({ children }: { children: React.ReactNode }) {
   return (
     <ccc.Provider
       defaultClient={defaultClient}
-      name="Kasa"
-      icon="/images/logo-light-mark.png"
+      name="Alden"
+      icon="/alden-logo.png"
       preferredNetworks={[
         {
           addressPrefix: "ckt",
@@ -49,52 +46,31 @@ function ClientCccProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const saved = window.localStorage.getItem("kasa:theme");
-    if (saved === "dark" || saved === "light") {
-      setTheme(saved);
-      document.documentElement.setAttribute("data-theme", saved);
-    } else {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
+    document.documentElement.classList.add("dark");
   }, []);
 
-  useEffect(() => {
-    if (!mounted) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => 1 - Math.pow(1 - t, 3),
-      smoothWheel: true,
-    });
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = window.requestAnimationFrame(raf);
-    };
-    rafId = window.requestAnimationFrame(raf);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, [mounted]);
-
-  const toggleTheme = () => {
-    const next: ThemeMode = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    window.localStorage.setItem("kasa:theme", next);
-  };
+  const value = useMemo<AldenContextValue>(
+    () => ({
+      theme: "dark",
+      toggleTheme: () => {},
+      cccReady: mounted,
+    }),
+    [mounted]
+  );
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, cccReady: mounted }}>
+    <AldenContext.Provider value={value}>
       {mounted ? <ClientCccProvider>{children}</ClientCccProvider> : children}
-    </ThemeContext.Provider>
+      <GlassToaster
+        side="bottom"
+        align="end"
+        title="Settlement Events"
+        aria-label="Settlement notifications"
+      />
+    </AldenContext.Provider>
   );
 }

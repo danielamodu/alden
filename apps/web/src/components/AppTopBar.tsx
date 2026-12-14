@@ -1,73 +1,231 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
-import { useKasaTheme } from "@/components/Providers";
+import React, { useEffect, useState } from "react";
+import { CkbWalletPanel } from "@/components/CkbWalletPanel";
+import { GlassButton } from "@/components/liquid-glass";
+import { getHealth, type HealthResponse } from "@/lib/api-client";
+import { isReturningUser } from "@/lib/session-state";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Cash Desk" },
-  { href: "/agent", label: "Agent Terminal" },
-  { href: "/demo", label: "Split-Screen Demo" },
+  { href: "/desk", label: "Desk" },
+  { href: "/agent", label: "Agent" },
+  { href: "/demo", label: "Live Demo" },
+  { href: "/#how-it-works", label: "How it works" },
 ];
 
 export function AppTopBar() {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useKasaTheme();
-  const logoSrc =
-    theme === "dark"
-      ? "/images/logo-dark-mark.png"
-      : "/images/logo-light-mark.png";
+  const isLanding = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [entryHref, setEntryHref] = useState<"/login" | "/desk">("/login");
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+
+  useEffect(() => {
+    setEntryHref(isReturningUser() ? "/desk" : "/login");
+  }, []);
+
+  useEffect(() => {
+    if (!isLanding) {
+      setScrolled(false);
+      return;
+    }
+
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 48);
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(sync);
+    };
+
+    sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [isLanding]);
+
+  useEffect(() => {
+    if (isLanding) return;
+    let active = true;
+    const load = () => {
+      getHealth()
+        .then((res) => {
+          if (active) setHealth(res);
+        })
+        .catch(() => {
+          if (active) setHealth(null);
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 20_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isLanding]);
+
+  const onlineNodes = health?.nodes.filter((n) => n.online).length ?? 0;
+  const totalNodes = health?.nodes.length ?? 3;
+  const allOnline = health !== null && onlineNodes === totalNodes;
+
+  if (isLanding) {
+    return (
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 sm:px-6">
+        <div
+          className={`pointer-events-auto mx-auto flex items-center justify-between gap-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            scrolled
+              ? "mt-4 h-14 max-w-[820px] rounded-full border border-white/[0.12] bg-[#111215]/75 px-5 backdrop-blur-2xl shadow-[0_16px_48px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)]"
+              : "mt-0 h-24 max-w-[1240px] rounded-[28px] border border-transparent bg-transparent px-2 sm:px-4"
+          }`}
+        >
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-3 outline-none transition-opacity hover:opacity-85"
+          >
+            <img
+              src="/alden-logo.png"
+              alt="Alden"
+              className={`object-contain transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                scrolled ? "h-5 w-5" : "h-7 w-7"
+              }`}
+            />
+            <span
+              className={`font-medium tracking-[-0.025em] text-[#f7f8f8] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                scrolled ? "text-[15px]" : "text-[19px]"
+              }`}
+            >
+              Alden
+            </span>
+          </Link>
+
+          <div className="flex items-center">
+            <nav
+              aria-label="Primary"
+              className="hidden items-center gap-6 md:flex"
+            >
+              {NAV_ITEMS.map((item) => {
+                const isHash = item.href.includes("#");
+                const active = !isHash && pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`whitespace-nowrap text-[13px] transition-colors ${
+                      active
+                        ? "font-medium text-[#f7f8f8]"
+                        : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <Link
+                href="/login"
+                className="whitespace-nowrap text-[13px] text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+              >
+                Log in
+              </Link>
+            </nav>
+
+            <div
+              className={`flex items-center overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                scrolled
+                  ? "ml-5 max-w-[150px] gap-4 opacity-100"
+                  : "pointer-events-none ml-0 max-w-0 gap-0 opacity-0"
+              }`}
+              aria-hidden={!scrolled}
+            >
+              <span className="hidden h-3.5 w-px shrink-0 bg-white/[0.12] md:block" />
+              <GlassButton
+                asChild
+                size="sm"
+                material="tinted"
+                pull={false}
+                tabIndex={scrolled ? 0 : -1}
+                className="bg-[#e6e7e9] text-[#08090a]"
+              >
+                <Link href={entryHref}>Open Desk</Link>
+              </GlassButton>
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-xl">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-10 h-full flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+    <header className="sticky top-0 z-40 h-14 border-b border-white/[0.07] bg-[#08090a]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-6 px-6 sm:px-10">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 outline-none transition-opacity hover:opacity-85"
+        >
           <img
-            src={logoSrc}
-            alt="Kasa"
-            className="w-7 h-7 rounded-full object-cover ring-1 ring-[var(--border-subtle)]"
+            src="/alden-logo.png"
+            alt="Alden"
+            className="h-5 w-5 object-contain"
           />
-          <span className="font-serif-editorial text-xl tracking-[-0.02em]">
-            KASA
+          <span className="text-[15px] font-medium tracking-[-0.02em] text-[#f7f8f8]">
+            Alden
           </span>
         </Link>
 
-        <nav className="flex items-center gap-2 sm:gap-3">
-          {NAV_ITEMS.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
-                  active
-                    ? "bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-secondary)]"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="flex items-center gap-6">
+          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const isHash = item.href.includes("#");
+              const active = !isHash && pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`text-[13px] transition-colors ${
+                    active
+                      ? "font-medium text-[#f7f8f8]"
+                      : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="w-9 h-9 rounded-full border border-[var(--border-subtle)] flex items-center justify-center hover:bg-[var(--surface-secondary)] transition shrink-0"
-        >
-          {theme === "dark" ? (
-            <Sun className="w-4 h-4" strokeWidth={1.75} />
-          ) : (
-            <Moon className="w-4 h-4" strokeWidth={1.75} />
-          )}
-        </button>
+          <div className="flex items-center gap-4">
+            <span
+              aria-hidden
+              className="hidden h-3.5 w-px bg-white/[0.12] md:block"
+            />
+            <div
+              title={
+                health
+                  ? `${onlineNodes}/${totalNodes} settlement desks online`
+                  : "Checking network"
+              }
+              className="hidden items-center gap-2 font-mono-data text-[11px] text-[#8a8f98] sm:flex"
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  allOnline
+                    ? "bg-[#30d158]"
+                    : health
+                      ? "bg-[#f5a623]"
+                      : "bg-[#5c616b]"
+                }`}
+              />
+              <span>
+                {health ? `${onlineNodes}/${totalNodes} live` : "syncing"}
+              </span>
+            </div>
+            <CkbWalletPanel compact />
+          </div>
+        </div>
       </div>
     </header>
   );
