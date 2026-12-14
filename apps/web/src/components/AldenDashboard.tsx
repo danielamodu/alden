@@ -17,6 +17,7 @@ import {
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, {
   useCallback,
   useEffect,
@@ -69,7 +70,9 @@ import {
   saveLocalPreimage,
 } from "@/lib/preimage";
 import {
+  clearReturningUser,
   getOnboardingProfile,
+  isReturningUser,
   saveOnboardingProfile,
   type OnboardingCorridor,
 } from "@/lib/session-state";
@@ -250,9 +253,11 @@ function WalletAddressObserver({
 }
 
 export function AldenDashboard() {
+  const router = useRouter();
   const { cccReady } = useAldenContext();
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const [authorized, setAuthorized] = useState(false);
   const [tab, setTab] = useState<DashboardTab>("transfers");
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
 
@@ -283,6 +288,19 @@ export function AldenDashboard() {
   const [copiedKey, setCopiedKey] = useState(false);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [scanDialogOpen, setScanDialogOpen] = useState(false);
+
+  // Guard: require login + completed onboarding before rendering Dashboard
+  useEffect(() => {
+    if (!isReturningUser()) {
+      router.replace("/login");
+      return;
+    }
+    if (!getOnboardingProfile()) {
+      router.replace("/onboarding");
+      return;
+    }
+    setAuthorized(true);
+  }, [router]);
 
   // Sync saved onboarding profile (per wallet or active local profile)
   useEffect(() => {
@@ -763,6 +781,10 @@ export function AldenDashboard() {
       : tab === "activity"
         ? "Activity"
         : "Payouts & Settings";
+
+  if (!authorized) {
+    return <div className="min-h-dvh bg-[#08090a]" />;
+  }
 
   return (
     <div
@@ -2055,6 +2077,17 @@ export function AldenDashboard() {
                   <span>Switch to Agent Console</span>
                   <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearReturningUser();
+                    router.replace("/login");
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                >
+                  <span>Sign out</span>
+                  <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" />
+                </button>
               </div>
             </div>
           </section>
