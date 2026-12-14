@@ -23,14 +23,13 @@
   html {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    font-family: var(--font-geist), -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -40,6 +39,12 @@
     background-color: rgba(255, 255, 255, 0.18);
     color: #ffffff;
   }
+}
+
+.font-num {
+  font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 
 .font-mono-data {
