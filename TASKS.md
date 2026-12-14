@@ -253,6 +253,12 @@
   - **What to do:** Build the non-scrollable 2-column JoyID passkey `/login` and 3-step `/onboarding` flow (Country & Currency -> Account Type -> Optional Payout/Desk Setup), persist per-wallet onboarding preferences locally, and route first-time users through `/onboarding` while returning users jump directly to their saved workspace (`/desk` or `/agent`).
   - **Verification:** Run `pnpm --filter web typecheck` (`tsc --noEmit` exits `0`) and verify `/onboarding` across `1440x900` and `1366x768` in browser (`200 OK`, `0` console errors, non-scrollable, all 3 steps + redirect working).
 
+- [x] **M3R.1c — 3-Pane Linear Dashboard (`/dashboard`, `/desk` redirect)** *(Dec 14)*
+  - **Depends on:** `M3R.1b`
+  - **Files touched:** `apps/web/src/components/AldenDashboard.tsx`, `apps/web/src/app/dashboard/page.tsx`, `apps/web/src/app/desk/page.tsx`, `apps/web/src/lib/session-state.ts`, `apps/web/src/app/login/page.tsx`, `apps/web/src/app/onboarding/page.tsx`, `apps/web/src/components/AppTopBar.tsx`, `apps/web/src/app/page.tsx`, `apps/web/src/components/LandingShowcase.tsx`
+  - **What to do:** Rename `/desk` to `/dashboard` (preserving `/desk` redirect) and build the full-viewport 3-pane obsidian workspace matching `LandingShowcase` with Transfers (2-column transfer composer + live operators/QR rail), Activity, and Payouts & Settings tabs wired to onboarding preferences and live Fiber Hold Invoice APIs.
+  - **Verification:** Run `pnpm --filter web typecheck` (`tsc --noEmit` exits `0`), verify `http://localhost:3000/dashboard` at `1440x900` and `1366x768` in browser (`200 OK`, `0` console errors, non-scrollable desktop shell, `/desk` redirect working).
+
 - [ ] **M3R.2 — Alden Agent Liquidity Terminal (`/agent`)** *(Dec 14)*
   - **Depends on:** `M3R.1`
   - **Files touched:** `apps/web/src/app/agent/page.tsx`
