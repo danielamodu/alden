@@ -970,7 +970,7 @@ export default function AldenLandingPage() {
                   </li>
                   <li>
                     <a
-                      href="https://github.com/danielamodu/kasa/blob/main/docs/PROOF_REPORT.md"
+                      href="https://github.com/danielamodu/alden/blob/main/docs/PROOF_REPORT.md"
                       target="_blank"
                       rel="noreferrer"
                       className="transition-colors hover:text-white"
@@ -998,7 +998,7 @@ export default function AldenLandingPage() {
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <a
-                      href="https://github.com/danielamodu/kasa"
+                      href="https://github.com/danielamodu/alden"
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
