@@ -247,6 +247,12 @@
   - **What to do:** Install Alden logo, switch root theme to dark-first obsidian (`#08090a`) with Geist + Geist Mono, mount `GlassToaster`, build minimal 64px `AppTopBar` + `GlassPopover` wallet inspector, refresh `QrDisplay`/`QrScanner`, move standalone customer desk to `/desk`, and build the spacious 6-act Linear/Vercel/Nile flagship landing page on `/` in plain non-technical language with Liquid Glass UI verbatim.
   - **Verification:** Run `pnpm --filter web typecheck` (`tsc --noEmit` exits `0`), verify `http://localhost:3000/` and `http://localhost:3000/desk` visually in browser (`0` console errors), and confirm zero edits inside `apps/web/src/components/liquid-glass/`.
 
+- [x] **M3R.1b — JoyID Login & 3-Step Onboarding (`/login`, `/onboarding`)** *(Dec 14)*
+  - **Depends on:** `M3R.1`
+  - **Files touched:** `apps/web/src/lib/session-state.ts`, `apps/web/src/app/login/page.tsx`, `apps/web/src/app/onboarding/page.tsx`, `apps/web/src/components/AppTopBar.tsx`, `apps/web/src/app/page.tsx`
+  - **What to do:** Build the non-scrollable 2-column JoyID passkey `/login` and 3-step `/onboarding` flow (Country & Currency -> Account Type -> Optional Payout/Desk Setup), persist per-wallet onboarding preferences locally, and route first-time users through `/onboarding` while returning users jump directly to their saved workspace (`/desk` or `/agent`).
+  - **Verification:** Run `pnpm --filter web typecheck` (`tsc --noEmit` exits `0`) and verify `/onboarding` across `1440x900` and `1366x768` in browser (`200 OK`, `0` console errors, non-scrollable, all 3 steps + redirect working).
+
 - [ ] **M3R.2 — Alden Agent Liquidity Terminal (`/agent`)** *(Dec 14)*
   - **Depends on:** `M3R.1`
   - **Files touched:** `apps/web/src/app/agent/page.tsx`
