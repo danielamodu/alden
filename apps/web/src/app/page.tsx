@@ -153,7 +153,7 @@ export default function AldenLandingPage() {
   const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
   const [activeDirection, setActiveDirection] =
     useState<DirectionFeatureKey>("cash-out");
-  const [entryHref, setEntryHref] = useState<"/login" | "/desk" | "/agent">(
+  const [entryHref, setEntryHref] = useState<"/login" | "/dashboard" | "/agent">(
     "/login",
   );
 
@@ -267,7 +267,7 @@ export default function AldenLandingPage() {
               </div>
 
               <Link
-                href="/desk"
+                href="/dashboard"
                 className="inline-flex items-center gap-2 text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
               >
                 <span>Indonesia, Nigeria &amp; Philippines</span>
@@ -596,10 +596,10 @@ export default function AldenLandingPage() {
 
                     <div className="mt-8">
                       <Link
-                        href="/desk"
+                        href="/dashboard"
                         className="inline-flex items-center gap-2 text-xs font-medium text-[#f7f8f8] transition-opacity hover:opacity-75"
                       >
-                        <span>Try this flow on Alden Desk</span>
+                        <span>Try this flow on Dashboard</span>
                         <HugeiconsIcon
                           icon={ArrowRight02Icon}
                           className="size-3.5"
@@ -689,7 +689,7 @@ export default function AldenLandingPage() {
 
                     <div className="mt-8">
                       <Link
-                        href="/desk"
+                        href="/dashboard"
                         className="inline-flex items-center gap-2 text-xs font-medium text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
                       >
                         <span>Open {c.code} corridor</span>
@@ -876,7 +876,7 @@ export default function AldenLandingPage() {
                   pull={false}
                   className="bg-[#e6e7e9] text-[#08090a]"
                 >
-                  <Link href={entryHref}>Launch Alden Desk</Link>
+                  <Link href={entryHref}>Open Dashboard</Link>
                 </GlassButton>
                 <GlassButton
                   asChild
@@ -905,10 +905,10 @@ export default function AldenLandingPage() {
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <Link
-                      href="/desk"
+                      href="/dashboard"
                       className="transition-colors hover:text-white"
                     >
-                      Transfer Desk
+                      Dashboard
                     </Link>
                   </li>
                   <li>

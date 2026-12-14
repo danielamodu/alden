@@ -105,9 +105,9 @@ export function hasCompletedOnboarding(address: string): boolean {
   return getOnboardingProfile(address) !== null;
 }
 
-export function getPreferredEntryHref(): "/login" | "/desk" | "/agent" {
+export function getPreferredEntryHref(): "/login" | "/dashboard" | "/agent" {
   if (!isReturningUser()) return "/login";
   const profile = getOnboardingProfile();
-  if (!profile) return "/desk";
-  return profile.role === "agent" ? "/agent" : "/desk";
+  if (!profile) return "/dashboard";
+  return profile.role === "agent" ? "/agent" : "/dashboard";
 }

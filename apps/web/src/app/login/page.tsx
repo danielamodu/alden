@@ -174,7 +174,7 @@ export default function LoginPage() {
       const role = profile?.role ?? "customer";
       markReturningUser();
       await createSession(role).catch(() => undefined);
-      router.push(role === "agent" ? "/agent" : "/desk");
+      router.push(role === "agent" ? "/agent" : "/dashboard");
     },
     [router],
   );

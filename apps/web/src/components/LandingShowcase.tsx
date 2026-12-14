@@ -153,7 +153,7 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
             <div className="space-y-8">
               <div className="flex items-center justify-between px-2">
                 <span className="text-[13px] font-medium text-[#f7f8f8]">
-                  Alden Desk
+                  Alden
                 </span>
                 <span className="font-mono-data text-[10px] text-[#5c616b]">
                   LIVE

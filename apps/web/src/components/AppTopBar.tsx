@@ -9,7 +9,7 @@ import { getHealth, type HealthResponse } from "@/lib/api-client";
 import { getPreferredEntryHref } from "@/lib/session-state";
 
 const NAV_ITEMS = [
-  { href: "/desk", label: "Desk" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/agent", label: "Agent" },
   { href: "/demo", label: "Live Demo" },
   { href: "/#how-it-works", label: "How it works" },
@@ -19,7 +19,7 @@ export function AppTopBar() {
   const pathname = usePathname();
   const isLanding = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
-  const [entryHref, setEntryHref] = useState<"/login" | "/desk" | "/agent">(
+  const [entryHref, setEntryHref] = useState<"/login" | "/dashboard" | "/agent">(
     "/login",
   );
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -152,7 +152,7 @@ export function AppTopBar() {
                 tabIndex={scrolled ? 0 : -1}
                 className="bg-[#e6e7e9] text-[#08090a]"
               >
-                <Link href={entryHref}>Open Desk</Link>
+                <Link href={entryHref}>Open Dashboard</Link>
               </GlassButton>
             </div>
           </div>

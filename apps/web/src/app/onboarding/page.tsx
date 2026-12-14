@@ -182,7 +182,7 @@ export default function OnboardingPage() {
     });
 
     await createSession(role).catch(() => undefined);
-    router.push(role === "agent" ? "/agent" : "/desk");
+    router.push(role === "agent" ? "/agent" : "/dashboard");
   };
 
   const handlePrimaryAction = async () => {
