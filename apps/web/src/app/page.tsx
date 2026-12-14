@@ -1,792 +1,1051 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ArrowRight,
-  ChevronDown,
-  Lock,
-  Moon,
-  ShieldAlert,
-  ShieldCheck,
-  Sun,
-} from "lucide-react";
+  ArrowRight02Icon,
+  ArrowUpRight01Icon,
+  BankIcon,
+  Clock01Icon,
+  DiscordIcon,
+  GithubIcon,
+  Globe02Icon,
+  Home01Icon,
+  Key01Icon,
+  Layers01Icon,
+  LockIcon,
+  NewTwitterIcon,
+  QrCodeIcon,
+  RefreshIcon,
+  Settings02Icon,
+  Shield01Icon,
+  Wallet01Icon,
+  ZapIcon,
+} from "@hugeicons/core-free-icons";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
-import { CkbWalletPanel } from "@/components/CkbWalletPanel";
-import { LiquidGlassDesk } from "@/components/LiquidGlassDesk";
-import { useKasaTheme } from "@/components/Providers";
-import { getHealth, getProofMetrics, type HealthResponse } from "@/lib/api-client";
-import type { ProofMetrics } from "@/lib/api-types.generated";
+import React, { useEffect, useMemo, useState } from "react";
+import { AppTopBar } from "@/components/AppTopBar";
+import { LandingShowcase } from "@/components/LandingShowcase";
+import { PointerGlow } from "@/components/PointerGlow";
+import { GlassButton } from "@/components/liquid-glass";
+import { getAgents, getProofMetrics } from "@/lib/api-client";
+import { isReturningUser } from "@/lib/session-state";
+import type {
+  AgentListing,
+  CorridorCode,
+  ProofMetrics,
+} from "@/lib/api-types.generated";
 
-const CORRIDOR_ROWS = [
+type DirectionFeatureKey = "cash-out" | "cash-in" | "qr-handoff";
+
+const LINEAR_EASE = [0.22, 1, 0.36, 1] as const;
+
+const TRANSFER_STEPS = [
+  { id: "01", label: "Lock funds" },
+  { id: "02", label: "Desk pays you" },
+  { id: "03", label: "Confirm arrival" },
+  { id: "04", label: "Instant release" },
+];
+
+const MATRIX_ICONS = [
+  Globe02Icon,
+  BankIcon,
+  Clock01Icon,
+  Wallet01Icon,
+  Layers01Icon,
+  Key01Icon,
+  LockIcon,
+  null, // center elevated Alden mark
+  Shield01Icon,
+  ZapIcon,
+  QrCodeIcon,
+  RefreshIcon,
+  Home01Icon,
+  Settings02Icon,
+  ArrowRight02Icon,
+];
+
+function matrixFade(idx: number): number {
+  const col = idx % 5;
+  const row = Math.floor(idx / 5);
+  const dist = Math.hypot((col - 2) / 2.2, (row - 1) / 1.2);
+  return Math.max(0.18, Math.min(0.85, 1 - dist * 0.65));
+}
+
+const DIRECTION_FEATURES: {
+  id: DirectionFeatureKey;
+  title: string;
+  body: string;
+  eyebrow: string;
+  headline: string;
+  rows: { label: string; value: string }[];
+}[] = [
   {
-    code: "IDR",
-    title: "Indonesia · BRILink & Instant Bank",
-    desk: "Jakarta Cash Desk (Primary)",
-    rate: "16,250 IDR / CKB",
-    spread: "0.35%",
-    kasaTime: "~60ms Hold Lock",
-    legacyTime: "15–45 min custodial freeze risk",
-    note: "Customer holds the 32-byte preimage locally in WebCrypto until BCA / BRILink settlement clears. Zero centralized escrow.",
+    id: "cash-out",
+    title: "Cash out to your bank",
+    body: "Send digital dollars directly to local bank accounts or mobile wallets. You hold the release key until cash clears.",
+    eyebrow: "USD → Local Currency",
+    headline: "100.00 USD → 1,622,563 IDR",
+    rows: [
+      { label: "Payout destination", value: "BRI · BCA · GTBank · GCash" },
+      { label: "Protected hold", value: "Locked until your bank confirms" },
+      { label: "Completion time", value: "Under 1 second after swipe" },
+    ],
   },
   {
-    code: "NGN",
-    title: "Nigeria · NIP Instant Transfer",
-    desk: "Lagos Liquidity Desk (Primary)",
-    rate: "1,610 NGN / CKB",
-    spread: "0.40%",
-    kasaTime: "~60ms Hold Lock",
-    legacyTime: "2–4 days Wise / P2P disputes",
-    note: "Supports both NGN cash-out and bidirectional NGN -> CKB/RUSD cash-in, automatically rebalancing Lagos <-> Jakarta liquidity.",
+    id: "cash-in",
+    title: "Buy dollars with local cash",
+    body: "The local desk locks their digital dollars first before you transfer a single shilling or rupiah—zero send-first risk.",
+    eyebrow: "Local Currency → USD",
+    headline: "158,262 NGN → 100.00 USD",
+    rows: [
+      { label: "Who locks first", value: "The liquidity desk locks first" },
+      { label: "Your protection", value: "Verified before you pay locally" },
+      { label: "Claiming funds", value: "Instant upon desk confirmation" },
+    ],
   },
   {
-    code: "PHP",
-    title: "Philippines · InstaPay & GCash",
-    desk: "Jakarta & Lagos Competing Desks",
-    rate: "58.40 PHP / CKB",
-    spread: "0.35%",
-    kasaTime: "~60ms Hold Lock",
-    legacyTime: "1–3 days wire + $18 fee",
-    note: "Competing local desks quote overlapping PHP spreads with automatic smart-liquidity fallback across the 3-node triangle.",
+    id: "qr-handoff",
+    title: "Hand off in person via QR",
+    body: "Standing at a physical cash booth? Show your release QR or scan the operator's code on any phone camera to settle face-to-face.",
+    eyebrow: "Two-Device Physical Cash",
+    headline: "Scan & release in person",
+    rows: [
+      { label: "Works across devices", value: "Phone camera QR or manual code" },
+      { label: "Receipt proof", value: "Instant shareable verification" },
+      { label: "Account freeze risk", value: "None — zero platform custody" },
+    ],
   },
 ];
 
-function ScrollStepCard({
-  index,
-  stepNum,
-  title,
-  subtitle,
-  badge,
-  previewMetric,
-  previewCaption,
-  progress,
-}: {
-  index: number;
-  stepNum: string;
-  title: string;
-  subtitle: string;
-  badge: string;
-  previewMetric: string;
-  previewCaption: string;
-  progress: ReturnType<typeof useScroll>["scrollYProgress"];
-}) {
-  const prefersReduced = useReducedMotion();
-  const start = index * 0.22;
-  const end = start + 0.35;
-  const rotateX = useTransform(progress, [start, end], [10, 0]);
-  const scale = useTransform(progress, [start, end], [0.95, 1]);
-  const y = useTransform(progress, [start, end], [28, 0]);
+const CORRIDORS: {
+  code: CorridorCode;
+  country: string;
+  currencyName: string;
+  rails: string;
+  fallbackRate: number;
+}[] = [
+  {
+    code: "IDR",
+    country: "Indonesia",
+    currencyName: "Indonesian Rupiah",
+    rails: "BRI · BCA · QRIS · Cash Desks",
+    fallbackRate: 16_250,
+  },
+  {
+    code: "NGN",
+    country: "Nigeria",
+    currencyName: "Nigerian Naira",
+    rails: "GTBank · OPay · Cash Desks",
+    fallbackRate: 1_585,
+  },
+  {
+    code: "PHP",
+    country: "Philippines",
+    currencyName: "Philippine Peso",
+    rails: "GCash · InstaPay · Cash Desks",
+    fallbackRate: 58.2,
+  },
+];
 
-  return (
-    <motion.div
-      style={
-        prefersReduced
-          ? undefined
-          : {
-              rotateX,
-              scale,
-              y,
-              transformPerspective: 1200,
-            }
-      }
-      className="smoked-glass-shell rounded-[32px] p-6 sm:p-7 text-[#F3F1EC] grid md:grid-cols-[1.2fr_0.9fr] gap-6 items-center"
-    >
-      <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <span className="font-mono-telemetry text-xs px-2.5 py-1 rounded-full bg-[#E2664B]/20 text-[#E2664B] border border-[#E2664B]/35">
-            {stepNum}
-          </span>
-          <span className="text-xs uppercase tracking-[0.12em] text-white/55">
-            {badge}
-          </span>
-        </div>
-        <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-          {title}
-        </h3>
-        <p className="text-sm sm:text-base text-white/70 leading-relaxed">
-          {subtitle}
-        </p>
-      </div>
-
-      {/* Concentric Mini Liquid Glass Preview */}
-      <div className="smoked-glass-well rounded-[22px] p-5 space-y-3">
-        <div className="flex items-center justify-between text-[11px] text-white/55">
-          <span>•••</span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/80">
-            Live Fiber State
-          </span>
-        </div>
-        <div className="text-2xl sm:text-3xl font-semibold tabular-nums">
-          {previewMetric}
-        </div>
-        <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full bg-[#E2664B] rounded-full"
-            style={{ width: `${((index + 1) / 3) * 100}%` }}
-          />
-        </div>
-        <div className="text-xs text-white/60">{previewCaption}</div>
-      </div>
-    </motion.div>
-  );
-}
-
-export default function HomePage() {
-  const { theme, toggleTheme } = useKasaTheme();
-  const prefersReduced = useReducedMotion();
-  const stackRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: stackRef,
-    offset: ["start end", "end start"],
-  });
-
-  const [metrics, setMetrics] = useState<ProofMetrics>({
-    source: "m1_3_baseline",
-    totalCycles: 3,
-    successfulCycles: 3,
-    avgLockLatencyMs: 57,
-    p95LockLatencyMs: 206,
-    avgSettleLatencyMs: 1.5,
-    p95SettleLatencyMs: 2,
-    adversarialPassed: 2,
-    adversarialTotal: 10,
-    updatedAt: 0,
-  });
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [expandedCorridor, setExpandedCorridor] = useState<string>("IDR");
+export default function AldenLandingPage() {
+  const [agents, setAgents] = useState<AgentListing[]>([]);
+  const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
+  const [activeDirection, setActiveDirection] =
+    useState<DirectionFeatureKey>("cash-out");
+  const [entryHref, setEntryHref] = useState<"/login" | "/desk">("/login");
 
   useEffect(() => {
-    getProofMetrics()
-      .then(setMetrics)
-      .catch(() => {});
-    getHealth()
-      .then(setHealth)
-      .catch(() => {});
+    setEntryHref(isReturningUser() ? "/desk" : "/login");
   }, []);
 
-  const onlineNodes = health?.nodes.filter((n) => n.online).length ?? 3;
-  const allOperational = health ? health.status === "ok" : true;
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([getAgents(), getProofMetrics()]).then(
+      ([aRes, mRes]) => {
+        if (!active) return;
+        if (aRes.status === "fulfilled") setAgents(aRes.value);
+        if (mRes.status === "fulfilled") setMetrics(mRes.value);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const speedLabel = metrics
+    ? `${Math.max(1, Math.round(metrics.avgSettleLatencyMs))}ms verified`
+    : "Under 1 second";
+
+  const corridorCards = useMemo(() => {
+    return CORRIDORS.map((c) => {
+      const online = agents
+        .filter((a) => a.online && (a.fxRates[c.code] ?? 0) > 0)
+        .sort((a, b) => (b.fxRates[c.code] ?? 0) - (a.fxRates[c.code] ?? 0));
+      const best = online[0];
+      const rate = best?.fxRates[c.code] ?? c.fallbackRate;
+      const feeBps = best?.feeBps ?? 15;
+      return {
+        ...c,
+        rate,
+        feePct: (feeBps / 100).toFixed(2),
+        desks: online.length || 2,
+      };
+    });
+  }, [agents]);
+
+  const currentFeature =
+    DIRECTION_FEATURES.find((f) => f.id === activeDirection) ??
+    DIRECTION_FEATURES[0];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* 1. Floating Liquid Glass Navbar */}
-      <header className="sticky top-4 z-50 px-4 sm:px-8">
-        <nav className="max-w-6xl mx-auto liquid-glass-nav rounded-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <img
-              src={
-                theme === "dark"
-                  ? "/images/logo-dark-mark.png"
-                  : "/images/logo-light-mark.png"
-              }
-              alt="Kasa"
-              className="w-7 h-7 rounded-md object-cover"
-            />
-            <span className="font-semibold tracking-tight text-base">
-              kasa
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E2664B]" />
-          </Link>
+    <div className="relative min-h-screen bg-[#08090a] text-[#f7f8f8]">
+      {/* Matte-velvet 2.8% micro-grain overlay */}
+      <div aria-hidden className="alden-grain" />
 
-          <div className="hidden md:flex items-center gap-6 text-sm text-[var(--ink-secondary)]">
-            <a href="#cash-desk" className="hover:text-[var(--ink-primary)] transition">
-              Cash Desk
-            </a>
-            <Link href="/agent" className="hover:text-[var(--ink-primary)] transition">
-              Agent Terminal
-            </Link>
-            <Link href="/demo" className="hover:text-[var(--ink-primary)] transition">
-              Split-Screen Demo
-            </Link>
-            <a href="#proofs" className="hover:text-[var(--ink-primary)] transition">
-              Proofs
-            </a>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle Light/Dark theme"
-              className="w-9 h-9 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-primary)] flex items-center justify-center hover:opacity-80 transition"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4" strokeWidth={1.75} />
-              ) : (
-                <Moon className="w-4 h-4" strokeWidth={1.75} />
-              )}
-            </button>
-            <Link
-              href="/demo"
-              className="px-4 py-2 rounded-full text-xs font-semibold bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)] hover:opacity-90 active:scale-[0.985] transition"
-            >
-              Try 60ms Demo
-            </Link>
-          </div>
-        </nav>
-      </header>
-
-      {/* 2. Beat 1 — Asymmetrical 50/50 Hero (Paper 50) */}
-      <section
-        id="cash-desk"
-        className="px-4 sm:px-8 pt-10 sm:pt-14 pb-12 max-w-6xl mx-auto w-full"
+      {/* Subtle monochrome atmospheric wash + halftone oculus behind blended header + hero */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden"
       >
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 items-stretch">
-          {/* Left Column */}
-          <div className="flex flex-col justify-between py-2 space-y-10">
-            <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-primary)] text-xs font-medium text-[var(--ink-secondary)]">
-                <span className="w-2 h-2 rounded-full bg-[#E2664B]" />
-                Nervos Fiber Network · CKB Pudge Testnet
+        <img
+          src="/art/pantheon-oculus.jpg"
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full select-none object-cover object-top opacity-[0.11] grayscale"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background: [
+              "radial-gradient(ellipse 80% 50% at 50% -15%, rgba(255,255,255,0.045), transparent 70%)",
+              "linear-gradient(to bottom, rgba(8,9,10,0.28) 0%, rgba(8,9,10,0.45) 55%, #08090a 100%)",
+              "linear-gradient(to right, #08090a 0%, transparent 18%, transparent 82%, #08090a 100%)",
+            ].join(", "),
+          }}
+        />
+      </div>
+
+      <AppTopBar />
+
+      <main className="relative z-10">
+        {/* ACT 1 — Left-Aligned Hero + 3-Pane Linear Workspace */}
+        <section className="mx-auto max-w-[1240px] px-6 pt-40 pb-20 sm:px-10 sm:pt-52 sm:pb-28">
+          <motion.div
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: LINEAR_EASE }}
+          >
+            <h1 className="alden-heading-silk max-w-[780px] text-[40px] font-medium leading-[1.04] tracking-[-0.04em] sm:text-[56px] lg:text-[64px]">
+              Turn digital dollars
+              <br />
+              into local cash in seconds.
+            </h1>
+
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="tinted"
+                  pull={false}
+                  className="bg-[#e6e7e9] text-[#08090a]"
+                >
+                  <Link href={entryHref}>Start a Transfer</Link>
+                </GlassButton>
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="clear"
+                  pull={false}
+                  tint={0.18}
+                >
+                  <Link href="/demo">Try Live Demo</Link>
+                </GlassButton>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-semibold tracking-[-0.03em] leading-[1.04]">
-                Cash out stablecoins in{" "}
-                <span className="tabular-nums">60ms</span>.{" "}
-                <span className="block mt-1">
-                  Without{" "}
-                  <span className="font-serif-editorial italic font-normal text-[#B1432C]">
-                    trusting anyone.
-                  </span>
+              <Link
+                href="/desk"
+                className="inline-flex items-center gap-2 text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+              >
+                <span>Indonesia, Nigeria &amp; Philippines</span>
+                <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" />
+              </Link>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: LINEAR_EASE }}
+            className="mt-14"
+          >
+            <LandingShowcase agents={agents} />
+          </motion.div>
+        </section>
+
+        {/* ACT 2 — How Protected Transfers Work (Pipeline + Borderless Layered Artifacts) */}
+        <motion.section
+          id="how-it-works"
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.55, ease: LINEAR_EASE }}
+          className="mx-auto max-w-[1240px] px-6 pt-28 pb-32 sm:px-10 sm:pt-44 sm:pb-48"
+        >
+          <h2 className="max-w-[740px] text-[32px] font-medium leading-[1.1] tracking-[-0.035em] sm:text-[44px]">
+            <span className="alden-heading-silk">
+              No middleman holds your money.
+            </span>
+            <br />
+            <span className="text-[#8a8f98]">Nobody has to trust first.</span>
+          </h2>
+
+          {/* 4 Quiet Horizontal Pipeline Steps */}
+          <div className="mt-20 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
+            {TRANSFER_STEPS.map((stage) => (
+              <PointerGlow
+                key={stage.id}
+                className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-gradient-to-b from-[#101114] to-[#0b0c0e] px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
+              >
+                <span className="relative z-10 text-[13px] font-medium text-[#f7f8f8]">
+                  {stage.label}
                 </span>
-              </h1>
-
-              <p className="text-base sm:text-[17px] text-[var(--ink-secondary)] leading-[1.5] max-w-lg">
-                &ldquo;Binance P2P without Binance.&rdquo; Lock CKB or RUSD inside a
-                cryptographic Hold Invoice glass box across competing local desks in{" "}
-                <strong className="font-medium text-[var(--ink-primary)]">
-                  Indonesia, Nigeria, and the Philippines
-                </strong>
-                —zero custodial escrow, zero L1 block wait, zero scam risk.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/demo"
-                  className="px-6 py-3 rounded-full text-sm font-semibold bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)] inline-flex items-center gap-2 hover:opacity-90 active:scale-[0.985] transition"
-                >
-                  Watch 60ms Split-Screen Demo
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                </Link>
-                <Link
-                  href="/agent"
-                  className="px-6 py-3 rounded-full text-sm font-medium border border-[var(--border-subtle)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)] transition"
-                >
-                  Open Agent Terminal
-                </Link>
-              </div>
-            </div>
-
-            {/* Bottom 3-Metric Strip (bird layout anchor) */}
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[var(--border-subtle)]">
-              <div>
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums">
-                  ~{Math.round(metrics.avgLockLatencyMs)}ms
-                </div>
-                <div className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                  Measured HTLC Finality
-                </div>
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums">
-                  0%
-                </div>
-                <div className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                  Custodial Escrow
-                </div>
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums">
-                  {onlineNodes}
-                </div>
-                <div className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                  Live Fiber Nodes
-                </div>
-              </div>
-            </div>
+                <span className="relative z-10 font-mono-data text-[11px] text-[#5c616b]">
+                  {stage.id}
+                </span>
+              </PointerGlow>
+            ))}
           </div>
 
-          {/* Right Column: Gallery-Framed Pantheon Oculus Stage + 3D Liquid Glass State Card */}
-          <div className="relative rounded-[28px] overflow-hidden border border-[var(--border-subtle)] p-4 sm:p-7 flex items-center justify-center min-h-[540px] bg-[#1F1E1C]">
+          {/* Hairline SVG Circuit Connector */}
+          <div aria-hidden className="hidden h-14 w-full sm:block">
+            <svg
+              viewBox="0 0 1160 56"
+              preserveAspectRatio="none"
+              className="h-full w-full"
+            >
+              <path
+                d="M145 0 V28 H580 V56 M435 0 V28 M725 0 V28 M1015 0 V28 H580"
+                fill="none"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="1"
+              />
+            </svg>
+          </div>
+
+          {/* 3 Borderless Dark-on-Dark Layered Visual Artifacts */}
+          <div aria-hidden className="alden-divider-x mt-8 sm:mt-0" />
+          <div className="grid md:grid-cols-3">
+            {/* Artifact 1 — 5×3 Recessed Icon Matrix */}
+            <div className="relative py-12 md:pr-10">
+              <div
+                aria-hidden
+                className="alden-divider-y pointer-events-none absolute top-0 right-0 bottom-0 hidden md:block"
+              />
+              <PointerGlow className="relative flex h-48 items-center justify-center overflow-hidden rounded-2xl">
+                <div className="relative z-10 grid grid-cols-5 gap-2.5">
+                  {MATRIX_ICONS.map((IconDef, idx) => {
+                    const isCenter = idx === 7;
+                    if (isCenter) {
+                      return (
+                        <div
+                          key={idx}
+                          className="relative z-10 flex size-12 items-center justify-center rounded-xl border border-white/[0.16] bg-gradient-to-b from-[#1a1c22] to-[#111216] shadow-[0_14px_34px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.2)]"
+                        >
+                          <img
+                            src="/alden-logo.png"
+                            alt=""
+                            className="h-5 w-5 object-contain"
+                          />
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={idx}
+                        style={{ opacity: matrixFade(idx) }}
+                        className="flex size-12 items-center justify-center rounded-xl border border-white/[0.06] bg-[#0d0e11]"
+                      >
+                        {IconDef && (
+                          <HugeiconsIcon
+                            icon={IconDef}
+                            className="size-4 text-[#8a8f98]"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </PointerGlow>
+
+              <p className="mt-6 text-[15px] leading-relaxed text-[#8a8f98]">
+                <strong className="font-medium text-[#f7f8f8]">
+                  You hold the key.
+                </strong>{" "}
+                Only your device holds the private release code until local cash
+                arrives.
+              </p>
+            </div>
+
+            {/* Artifact 2 — Stacked Angled Dark Verification Sheets */}
+            <div className="relative py-12 md:px-10">
+              <div
+                aria-hidden
+                className="alden-divider-y pointer-events-none absolute top-0 right-0 bottom-0 hidden md:block"
+              />
+              <div
+                className="relative flex h-48 items-end justify-center overflow-hidden pt-4"
+                style={{
+                  maskImage:
+                    "linear-gradient(to bottom, black 58%, transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, black 58%, transparent 100%)",
+                }}
+              >
+                {/* Back sheet */}
+                <div
+                  aria-hidden
+                  className="absolute top-5 h-36 w-[82%] -rotate-3 rounded-2xl border border-white/[0.06] bg-[#0c0d10]"
+                />
+                {/* Front top-lit sheet */}
+                <div className="relative z-10 h-40 w-[86%] rounded-2xl border border-white/[0.1] bg-gradient-to-b from-[#14161a] to-[#0b0c0e] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)]">
+                  <div className="flex items-center justify-between text-[11px] text-[#5c616b]">
+                    <span>Transfer Check</span>
+                    <span>Verified</span>
+                  </div>
+                  <div className="mt-3.5 space-y-2.5 text-[12px]">
+                    <div className="flex items-center justify-between text-[#8a8f98]">
+                      <span>Exact payout</span>
+                      <span className="text-[#f7f8f8]">Matched</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#8a8f98]">
+                      <span>Exchange rate</span>
+                      <span className="text-[#f7f8f8]">Locked</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#8a8f98]">
+                      <span>Local desk</span>
+                      <span className="text-[#f7f8f8]">Verified</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-6 text-[15px] leading-relaxed text-[#8a8f98]">
+                <strong className="font-medium text-[#f7f8f8]">
+                  Checked before you send.
+                </strong>{" "}
+                Every rate and payout destination is verified automatically
+                before funds lock.
+              </p>
+            </div>
+
+            {/* Artifact 3 — Open Indented Protection Tree (Zero Outer Box) */}
+            <div className="py-12 md:pl-10">
+              <div
+                className="flex h-48 flex-col justify-center overflow-hidden pl-4"
+                style={{
+                  maskImage:
+                    "linear-gradient(to bottom, black 60%, transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, black 60%, transparent 100%)",
+                }}
+              >
+                <div className="space-y-3 text-[12px]">
+                  <div className="flex items-center gap-2 text-[#f7f8f8]">
+                    <HugeiconsIcon
+                      icon={Shield01Icon}
+                      className="size-3.5 text-[#8a8f98]"
+                    />
+                    <span className="font-medium">Protected Hold #9482</span>
+                  </div>
+
+                  <div className="ml-2 space-y-2.5 border-l border-white/[0.08] pl-4">
+                    <div className="flex items-center gap-2.5 text-[#8a8f98]">
+                      <span className="h-2 w-2 rounded-full border border-[#5c616b]" />
+                      <span>Early claim without code · Blocked</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-[#f7f8f8]">
+                      <span className="h-2 w-2 rounded-full bg-[#30d158]" />
+                      <span>Release key stored on your device</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-[#8a8f98]">
+                      <span className="h-2 w-2 rounded-full border border-[#f5a623]" />
+                      <span>Waiting for cash arrival</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-6 text-[15px] leading-relaxed text-[#8a8f98]">
+                <strong className="font-medium text-[#f7f8f8]">
+                  Scam-proof by design.
+                </strong>{" "}
+                If a desk never sends your cash, they can never touch your locked
+                money.
+              </p>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ACT 3 — Interactive Linear Editorial Split (Move in either direction) */}
+        <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.55, ease: LINEAR_EASE }}
+          className="py-32 sm:py-48"
+        >
+          <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
+            <h2 className="max-w-[760px] text-[32px] font-medium leading-[1.1] tracking-[-0.035em] sm:text-[44px]">
+              <span className="alden-heading-silk">
+                Move in either direction.
+              </span>
+              <br />
+              <span className="text-[#8a8f98]">
+                Cash out to your bank, or buy dollars with local cash.
+              </span>
+            </h2>
+
+            <div className="mt-20 grid items-start gap-12 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-16">
+              {/* Left — 3 Borderless Clickable Items */}
+              <div className="divide-y divide-white/[0.06] border-t border-b border-white/[0.06]">
+                {DIRECTION_FEATURES.map((feat) => {
+                  const active = activeDirection === feat.id;
+                  return (
+                    <button
+                      key={feat.id}
+                      type="button"
+                      onClick={() => setActiveDirection(feat.id)}
+                      className="relative w-full cursor-pointer py-6 pl-5 text-left transition-colors"
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="direction-active-bar"
+                          className="absolute top-6 bottom-6 left-0 w-[2px] rounded-full bg-[#f7f8f8]"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 32,
+                          }}
+                        />
+                      )}
+                      <p
+                        className={`text-[15px] font-medium transition-colors ${
+                          active ? "text-[#f7f8f8]" : "text-[#8a8f98]"
+                        }`}
+                      >
+                        {feat.title}
+                      </p>
+                      <p className="mt-2 text-[14px] leading-relaxed text-[#8a8f98]">
+                        {feat.body}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right — Single Top-Lit Stage with Tactile Pointer Glow */}
+              <PointerGlow className="relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-gradient-to-b from-[#111216] to-[#090a0c] p-8 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.09)] sm:p-10">
+                <img
+                  src="/art/colonnade.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-right opacity-[0.09] grayscale"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to right, #090a0c 0%, rgba(9,10,12,0.72) 52%, rgba(9,10,12,0.92) 100%), linear-gradient(to bottom, rgba(9,10,12,0.55) 0%, transparent 35%, #090a0c 100%)",
+                  }}
+                />
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentFeature.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: LINEAR_EASE }}
+                    className="relative z-10"
+                  >
+                    <p className="font-mono-data text-[11px] uppercase tracking-[0.12em] text-[#5c616b]">
+                      {currentFeature.eyebrow}
+                    </p>
+                    <p className="mt-4 font-mono-data text-2xl font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-3xl">
+                      {currentFeature.headline}
+                    </p>
+
+                    <div className="mt-8 divide-y divide-white/[0.06] border-t border-white/[0.07] text-[13px]">
+                      {currentFeature.rows.map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-center justify-between gap-6 py-4"
+                        >
+                          <span className="text-[#8a8f98]">{row.label}</span>
+                          <span className="text-right text-[#f7f8f8]">
+                            {row.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-8">
+                      <Link
+                        href="/desk"
+                        className="inline-flex items-center gap-2 text-xs font-medium text-[#f7f8f8] transition-opacity hover:opacity-75"
+                      >
+                        <span>Try this flow on Alden Desk</span>
+                        <HugeiconsIcon
+                          icon={ArrowRight02Icon}
+                          className="size-3.5"
+                        />
+                      </Link>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </PointerGlow>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ACT 4 — Competing Local Desks & Live Corridors */}
+        <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.55, ease: LINEAR_EASE }}
+          className="relative overflow-hidden py-32 sm:py-48"
+        >
+          <img
+            src="/art/aqueduct.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-bottom opacity-[0.12] grayscale"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: [
+                "linear-gradient(to bottom, #08090a 0%, rgba(8,9,10,0.42) 30%, rgba(8,9,10,0.55) 75%, #08090a 100%)",
+                "linear-gradient(to right, #08090a 0%, transparent 20%, transparent 80%, #08090a 100%)",
+              ].join(", "),
+            }}
+          />
+          <div className="relative z-10 mx-auto max-w-[1240px] px-6 sm:px-10">
+            <h2 className="max-w-[760px] text-[32px] font-medium leading-[1.1] tracking-[-0.035em] sm:text-[44px]">
+              <span className="alden-heading-silk">
+                Local desks compete for your rate.
+              </span>
+              <br />
+              <span className="text-[#8a8f98]">
+                Transparent fees, live availability, automatic backup.
+              </span>
+            </h2>
+
+            <div className="mt-20">
+              <div aria-hidden className="alden-divider-x" />
+              <div className="grid md:grid-cols-3">
+                {corridorCards.map((c, idx) => (
+                  <div
+                    key={c.code}
+                    className="relative flex flex-col justify-between py-10 md:px-10 first:md:pl-0 last:md:pr-0"
+                  >
+                    {idx < corridorCards.length - 1 && (
+                      <div
+                        aria-hidden
+                        className="alden-divider-y pointer-events-none absolute top-0 right-0 bottom-0 hidden md:block"
+                      />
+                    )}
+                    <div>
+                      <div className="flex items-center justify-between text-xs text-[#5c616b]">
+                        <span>{c.currencyName}</span>
+                        <span className="font-mono-data">
+                          {c.desks} active desks
+                        </span>
+                      </div>
+
+                      <p className="mt-5 text-2xl font-medium tracking-[-0.025em] text-[#f7f8f8]">
+                        {c.country}
+                      </p>
+
+                      <p className="mt-2 font-mono-data text-base text-[#f7f8f8]">
+                        1 USD ≈{" "}
+                        {c.rate.toLocaleString("en-US", {
+                          maximumFractionDigits: c.code === "IDR" ? 0 : 2,
+                        })}{" "}
+                        {c.code}
+                      </p>
+                      <p className="mt-1 text-xs text-[#5c616b]">
+                        {c.feePct}% fee · {c.rails}
+                      </p>
+                    </div>
+
+                    <div className="mt-8">
+                      <Link
+                        href="/desk"
+                        className="inline-flex items-center gap-2 text-xs font-medium text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                      >
+                        <span>Open {c.code} corridor</span>
+                        <HugeiconsIcon
+                          icon={ArrowRight02Icon}
+                          className="size-3.5"
+                        />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div aria-hidden className="alden-divider-x" />
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ACT 5 — Vercel-Style Alden Eclipse + Plain-English Comparison */}
+        <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.55, ease: LINEAR_EASE }}
+          className="relative overflow-hidden bg-[#08090a] py-36 sm:py-52"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-44 overflow-hidden"
+          >
             <img
-              src="/images/hero-oculus.jpg"
-              alt="Pantheon coffered dome halftone backdrop"
-              className="absolute inset-0 w-full h-full object-cover opacity-85 scale-[1.03]"
+              src="/art/horse-frieze.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full select-none object-cover object-bottom opacity-[0.09] grayscale"
             />
             <div
               className="absolute inset-0"
               style={{
-                background:
-                  "radial-gradient(circle at 30% 20%, rgba(226,102,75,0.12), rgba(20,20,19,0.58) 70%)",
+                background: [
+                  "linear-gradient(to bottom, #08090a 0%, rgba(8,9,10,0.35) 55%, #08090a 100%)",
+                  "linear-gradient(to right, #08090a 0%, transparent 22%, transparent 78%, #08090a 100%)",
+                ].join(", "),
               }}
             />
-            <div className="relative z-10 w-full">
-              <LiquidGlassDesk />
-            </div>
           </div>
-        </div>
+          <div className="relative z-10 mx-auto grid max-w-[1240px] items-center gap-16 px-6 sm:px-10 lg:grid-cols-[1.05fr_auto_1.25fr]">
+            <div>
+              <h2 className="alden-heading-silk text-[34px] font-medium leading-[1.06] tracking-[-0.035em] sm:text-[44px]">
+                Instant settlement.
+                <br />
+                No frozen accounts.
+              </h2>
 
-        {/* Quiet 1-Line Hero Proof Ticker */}
-        <div className="mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-[var(--ink-secondary)]">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#445941]" />
-            0% Custodial Escrow
-          </span>
-          <span>•</span>
-          <span className="tabular-nums">
-            ~{Math.round(metrics.avgLockLatencyMs)}ms Hold Invoices
-          </span>
-          <span>•</span>
-          <span>Live on CKB Pudge Testnet</span>
-          <span>•</span>
-          <span>Client-Side WebCrypto SHA-256</span>
-        </div>
-      </section>
-
-      {/* 3. Beat 2 — How the 60ms Glass Box Works (Graphite 900 Dark Chapter + 3D Scroll Stack) */}
-      <section
-        ref={stackRef}
-        className="relative bg-[#1F1E1C] text-[#F3F1EC] py-24 sm:py-28 px-4 sm:px-8 overflow-hidden border-y border-[#3D3A33]"
-      >
-        <img
-          src="/images/dark-athena.jpg"
-          alt="Monochrome halftone Athena backdrop"
-          className="absolute left-0 top-0 h-full w-auto max-w-none object-cover opacity-35 pointer-events-none select-none"
-        />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(31,30,28,0.35) 0%, rgba(31,30,28,0.88) 45%, rgba(31,30,28,0.96) 100%)",
-          }}
-        />
-
-        <div className="relative z-10 max-w-5xl mx-auto space-y-12">
-          <div className="max-w-2xl space-y-4">
-            <div className="text-xs font-medium uppercase tracking-[0.14em] text-[#E2664B]">
-              How the 60ms Glass Box Works
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.025em] leading-[1.08]">
-              Lock funds inside a{" "}
-              <span className="font-serif-editorial italic font-normal">
-                mathematical vault
-              </span>{" "}
-              only your receipt can open.
-            </h2>
-            <p className="text-sm sm:text-base text-white/70 leading-relaxed">
-              Unlike WhatsApp OTC or centralized exchanges, neither Kasa nor the
-              cash desk ever touches your release key until fiat arrives in your bank.
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            <ScrollStepCard
-              index={0}
-              stepNum="01"
-              badge="Lock"
-              title="Browser holds the key; Fiber locks the invoice"
-              subtitle="Your browser generates a random 32-byte secret locally and sends only its SHA-256 hash. Customer-fnn verifies the invoice via parse_invoice and locks an HTLC in ~60ms."
-              previewMetric="~57ms LOCK"
-              previewCaption="Preimage stays 100% inside browser WebCrypto + localStorage."
-              progress={scrollYProgress}
-            />
-            <ScrollStepCard
-              index={1}
-              stepNum="02"
-              badge="Fiat Handoff"
-              title="Agent sends local cash with cryptographic certainty"
-              subtitle="Because the desk sees funds provably locked to your hash on Fiber, they transfer IDR, NGN, or PHP instantly—no platform middleman, no chargeback deadlock."
-              previewMetric="0% CUSTODY"
-              previewCaption="Agent submits bank reference (BRI / GTB / GCash) over live SSE."
-              progress={scrollYProgress}
-            />
-            <ScrollStepCard
-              index={2}
-              stepNum="03"
-              badge="Release"
-              title="Tap Release or scan QR to settle in ~2ms"
-              subtitle="Revealing your preimage (or letting the desk scan your Release QR) settles the Hold Invoice atomically via settle_invoice—then flips straight into a verifiable SHA-256 receipt."
-              previewMetric="~2ms SETTLE"
-              previewCaption="Full CKB Pudge outpoint + local WebCrypto verification."
-              progress={scrollYProgress}
-            />
-          </div>
-
-          {/* Scam-Protection Callout */}
-          <div className="rounded-[24px] border border-[#E2664B]/40 bg-[#27241D]/85 backdrop-blur-md p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-[#C23B3B]/25 border border-[#C23B3B]/50 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-[#F07B77]" strokeWidth={1.75} />
-              </div>
-              <div className="space-y-1">
-                <div className="text-sm font-semibold">
-                  Mathematically Immune to Rogue-Agent Theft
-                </div>
-                <p className="text-xs sm:text-sm text-white/70">
-                  Even if an operator tries calling <code className="font-mono-telemetry text-[#F3F1EC]">settle_invoice</code> with a forged secret while funds are locked, <code className="font-mono-telemetry text-[#F3F1EC]">fnn v0.10.1</code> rejects it at the protocol level (<code className="font-mono-telemetry text-[#F07B77]">Hash mismatch</code>).
-                </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="tinted"
+                  pull={false}
+                  className="bg-[#e6e7e9] text-[#08090a]"
+                >
+                  <Link href={entryHref}>Start a Transfer</Link>
+                </GlassButton>
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="clear"
+                  pull={false}
+                  tint={0.18}
+                >
+                  <Link href="/demo">Try Live Demo</Link>
+                </GlassButton>
               </div>
             </div>
-            <Link
-              href="/demo"
-              className="px-5 py-2.5 rounded-full bg-[#F3F1EC] text-[#1F1E1C] text-xs font-semibold shrink-0 hover:bg-white transition text-center"
+
+            <div
+              aria-hidden
+              className="relative mx-auto flex h-60 w-60 items-center justify-center"
             >
-              Test Live Attack Proof
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Beat 3 — Live Competing Corridors & Economics Broadsheet (Paper 50) */}
-      <section
-        id="proofs"
-        className="px-4 sm:px-8 py-24 max-w-6xl mx-auto w-full space-y-14"
-      >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--border-subtle)]">
-          <div className="space-y-3 max-w-xl">
-            <div className="text-xs font-medium uppercase tracking-[0.14em] text-[#B1432C]">
-              Live Economics & Corridor Ledger
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em]">
-              Sub-second Fiber settlement vs legacy rails.
-            </h2>
-          </div>
-          <div className="flex items-center gap-6 tabular-nums">
-            <div>
-              <div className="text-2xl font-semibold">
-                {metrics.avgLockLatencyMs.toFixed(1)}ms
-              </div>
-              <div className="text-xs text-[var(--ink-secondary)]">
-                Avg Lock ({metrics.source})
-              </div>
-            </div>
-            <div className="h-8 w-px bg-[var(--border-subtle)]" />
-            <div>
-              <div className="text-2xl font-semibold">
-                {metrics.avgSettleLatencyMs.toFixed(1)}ms
-              </div>
-              <div className="text-xs text-[var(--ink-secondary)]">
-                Avg Settle
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* High-Contrast Expandable Corridor Rows (bird pattern) */}
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-          {CORRIDOR_ROWS.map((row) => {
-            const isOpen = expandedCorridor === row.code;
-            return (
               <div
-                key={row.code}
-                className={`transition-colors duration-200 ${
-                  isOpen
-                    ? "bg-[#1F1E1C] text-[#F3F1EC]"
-                    : "bg-transparent hover:bg-[var(--surface-secondary)]/60"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedCorridor(isOpen ? "" : row.code)
-                  }
-                  className="w-full px-5 sm:px-7 py-5 flex flex-wrap items-center justify-between gap-4 text-left"
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 42%, transparent 72%)",
+                }}
+              />
+              <img
+                src="/alden-logo.png"
+                alt=""
+                className="relative h-24 w-24 object-contain drop-shadow-[0_0_24px_rgba(255,255,255,0.25)]"
+              />
+            </div>
+
+            <div className="space-y-4 border-t border-white/[0.08] pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
+              {[
+                {
+                  rail: "Alden",
+                  detail: `${speedLabel} · Zero custody`,
+                  primary: true,
+                },
+                {
+                  rail: "P2P Exchanges",
+                  detail: "15–45 min · Freeze risk",
+                  primary: false,
+                },
+                {
+                  rail: "Standard Crypto",
+                  detail: "1–2 min · Gas each step",
+                  primary: false,
+                },
+                {
+                  rail: "Bank Wires",
+                  detail: "1–3 days · 2–4% markup",
+                  primary: false,
+                },
+              ].map((item) => (
+                <div
+                  key={item.rail}
+                  className="flex items-baseline justify-between gap-6 border-b border-white/[0.06] pb-3.5 last:border-b-0 last:pb-0"
                 >
-                  <div className="flex items-center gap-4 min-w-[220px]">
-                    <span
-                      className={`font-mono-telemetry text-xs px-2.5 py-1 rounded-full ${
-                        isOpen
-                          ? "bg-[#E2664B] text-white"
-                          : "bg-[var(--surface-secondary)] text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      {row.code}
-                    </span>
-                    <div>
-                      <div className="font-semibold text-base">{row.title}</div>
-                      <div
-                        className={`text-xs ${
-                          isOpen ? "text-white/65" : "text-[var(--ink-secondary)]"
-                        }`}
-                      >
-                        {row.desk}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-6 sm:gap-10 tabular-nums text-sm">
-                    <div>
-                      <div className="font-semibold">{row.rate}</div>
-                      <div
-                        className={`text-[11px] ${
-                          isOpen ? "text-white/55" : "text-[var(--ink-secondary)]"
-                        }`}
-                      >
-                        Spread {row.spread}
-                      </div>
-                    </div>
-                    <div className="hidden sm:block">
-                      <div className="font-semibold text-[#6E8A6A]">
-                        {row.kasaTime}
-                      </div>
-                      <div
-                        className={`text-[11px] ${
-                          isOpen ? "text-white/55" : "text-[var(--ink-secondary)]"
-                        }`}
-                      >
-                        vs {row.legacyTime}
-                      </div>
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="px-5 sm:px-7 pb-6 pt-1 text-sm text-white/75 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10">
-                    <p className="max-w-2xl leading-relaxed">{row.note}</p>
-                    <a
-                      href="#cash-desk"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E2664B] hover:underline shrink-0"
-                    >
-                      Quote {row.code} in Cash Desk <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Comparison Broadsheet */}
-        <div className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--surface-primary)] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-              Settlement Rail Comparison
-            </span>
-            <span className="text-xs text-[var(--ink-secondary)]">
-              0% Platform Custody
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">
-                <tr>
-                  <th className="py-3.5 px-6 font-medium">Rail</th>
-                  <th className="py-3.5 px-6 font-medium">Settlement Time</th>
-                  <th className="py-3.5 px-6 font-medium">Custodial Risk</th>
-                  <th className="py-3.5 px-6 font-medium">On-Chain Gas</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)] tabular-nums">
-                <tr className="bg-[var(--surface-stone)] font-medium">
-                  <td className="py-4 px-6 flex items-center gap-2">
-                    <Lock className="w-3.5 h-3.5 text-[#E2664B]" />
-                    Kasa on Fiber Hold Invoice
-                  </td>
-                  <td className="py-4 px-6 text-[var(--status-settled-ink)]">
-                    ~{Math.round(metrics.avgLockLatencyMs)}ms lock /{" "}
-                    {metrics.avgSettleLatencyMs.toFixed(1)}ms settle
-                  </td>
-                  <td className="py-4 px-6">None (Client Preimage)</td>
-                  <td className="py-4 px-6">0 L1 tx per trade</td>
-                </tr>
-                <tr>
-                  <td className="py-4 px-6 text-[var(--ink-secondary)]">
-                    L1 Smart Contract Escrow
-                  </td>
-                  <td className="py-4 px-6">12s – 3 min</td>
-                  <td className="py-4 px-6">None (Public L1)</td>
-                  <td className="py-4 px-6">2 L1 txs + gas</td>
-                </tr>
-                <tr>
-                  <td className="py-4 px-6 text-[var(--ink-secondary)]">
-                    Centralized P2P / Wise
-                  </td>
-                  <td className="py-4 px-6">15 min – 3 days</td>
-                  <td className="py-4 px-6 text-[var(--status-rejected-ink)]">
-                    Account freezes &amp; KYC hold
-                  </td>
-                  <td className="py-4 px-6">0.8% – 3.5% FX spread</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Optional JoyID / CCC Pudge Wallet Inspector */}
-        <CkbWalletPanel />
-      </section>
-
-      {/* 5. Monumental Architectural Footer (answerr cadence on Paper 50) */}
-      <footer className="mt-auto border-t border-[var(--border-subtle)] relative overflow-hidden">
-        {/* Top Vertical Pinstripe Tick-Band */}
-        <div className="h-10 w-full pinstripe-tick-band border-b border-[var(--border-subtle)]" />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 pb-52 sm:pb-64 relative z-10 space-y-16">
-          {/* Centered Closing Serif CTA */}
-          <div className="text-center max-w-xl mx-auto space-y-5">
-            <h2 className="font-serif-editorial text-3xl sm:text-5xl tracking-tight">
-              Settle locally in 60ms.
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--ink-secondary)]">
-              3 live Fiber nodes on CKB Pudge Testnet. Built for real emerging-market
-              cash desks with zero custodial risk.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <a
-                href="#cash-desk"
-                className="px-6 py-3 rounded-full text-xs font-semibold bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)] hover:opacity-90 transition"
-              >
-                Open Cash Desk
-              </a>
-              <Link
-                href="/demo"
-                className="px-6 py-3 rounded-full text-xs font-medium border border-[var(--border-subtle)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)] transition"
-              >
-                Launch Split-Screen Demo
-              </Link>
+                  <span
+                    className={`whitespace-nowrap text-sm ${
+                      item.primary
+                        ? "font-medium text-[#f7f8f8]"
+                        : "text-[#8a8f98]"
+                    }`}
+                  >
+                    {item.rail}
+                  </span>
+                  <span
+                    className={`whitespace-nowrap font-mono-data text-xs ${
+                      item.primary ? "text-[#f7f8f8]" : "text-[#5c616b]"
+                    }`}
+                  >
+                    {item.detail}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
+        </motion.section>
 
-          {/* 3-Column Links + Live Health Readout */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-8 border-t border-[var(--border-subtle)] text-sm">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <img
-                  src={
-                    theme === "dark"
-                      ? "/images/logo-dark-mark.png"
-                      : "/images/logo-light-mark.png"
-                  }
-                  alt="Kasa mark"
-                  className="w-6 h-6 rounded object-cover"
-                />
-                <span className="font-semibold">kasa</span>
-              </div>
-              <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-                Zero-custody bidirectional P2P cash-out &amp; cash-in desk powered by
-                Nervos Fiber Network Hold Invoices.
-              </p>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <div className="uppercase tracking-[0.12em] text-[var(--ink-tertiary)] font-medium">
-                Platform
-              </div>
-              <ul className="space-y-1.5 text-[var(--ink-secondary)]">
-                <li>
-                  <a href="#cash-desk" className="hover:text-[var(--ink-primary)]">
-                    Customer Cash Desk
-                  </a>
-                </li>
-                <li>
-                  <Link href="/agent" className="hover:text-[var(--ink-primary)]">
-                    Agent Terminal
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/demo" className="hover:text-[var(--ink-primary)]">
-                    Split-Screen Judge Demo
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <div className="uppercase tracking-[0.12em] text-[var(--ink-tertiary)] font-medium">
-                Corridors
-              </div>
-              <ul className="space-y-1.5 text-[var(--ink-secondary)]">
-                <li>Indonesia (IDR · BRILink)</li>
-                <li>Nigeria (NGN · NIP)</li>
-                <li>Philippines (PHP · InstaPay)</li>
-              </ul>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="uppercase tracking-[0.12em] text-[var(--ink-tertiary)] font-medium">
-                Proofs &amp; Telemetry
-              </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-primary)]">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    allOperational ? "bg-[#6E8A6A]" : "bg-[#E0A23A]"
-                  }`}
-                />
-                <span>
-                  {allOperational
-                    ? `All ${onlineNodes} Fiber nodes operational`
-                    : `${onlineNodes}/3 Fiber nodes online`}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-3 text-[var(--ink-secondary)]">
-                <a
-                  href="https://github.com/danielamodu/kasa"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline"
-                >
-                  GitHub
-                </a>
-                <a
-                  href="https://pudge.explorer.nervos.org/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline"
-                >
-                  Pudge Explorer
-                </a>
-                <a
-                  href="https://ckboost.netlify.app/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline"
-                >
-                  CKBoost
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom-Edge Classical Arch Engraving Fading into Paper 50 */}
-        <div className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-56 sm:h-72 overflow-hidden">
+        {/* ACT 6 — Spacious Closing Band */}
+        <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
+        <section className="relative overflow-hidden">
           <img
-            src="/images/arch-landscape.jpg"
-            alt="Classical halftone arch landscape"
-            className="w-full h-full object-cover object-bottom opacity-35 dark:opacity-20"
+            src="/art/arch.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-right opacity-[0.16] grayscale"
           />
           <div
-            className="absolute inset-0"
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
             style={{
-              background:
-                "linear-gradient(to bottom, var(--bg-canvas) 0%, transparent 65%)",
+              background: [
+                "linear-gradient(to bottom, #08090a 0%, rgba(8,9,10,0.35) 28%, rgba(8,9,10,0.35) 72%, #08090a 100%)",
+                "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.72) 40%, rgba(8,9,10,0.2) 78%, #08090a 100%)",
+                "radial-gradient(ellipse 75% 75% at 74% 55%, transparent 25%, rgba(8,9,10,0.85) 85%, #08090a 100%)",
+              ].join(", "),
             }}
           />
+
+          <div className="relative z-10 mx-auto max-w-[1240px] px-6 py-32 sm:px-10 sm:py-44">
+            <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+              <div>
+                <h2 className="text-[34px] font-medium leading-[1.08] tracking-[-0.035em] sm:text-[48px]">
+                  <span className="alden-heading-silk">
+                    Ready in under a minute.
+                  </span>
+                  <br />
+                  <span className="text-[#8a8f98]">
+                    No sign-up. No middleman.
+                  </span>
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="tinted"
+                  pull={false}
+                  className="bg-[#e6e7e9] text-[#08090a]"
+                >
+                  <Link href={entryHref}>Launch Alden Desk</Link>
+                </GlassButton>
+                <GlassButton
+                  asChild
+                  size="md"
+                  material="clear"
+                  pull={false}
+                  tint={0.18}
+                >
+                  <Link href="/agent">Agent Terminal</Link>
+                </GlassButton>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Seamless Nile-Style Directory Footer */}
+      <footer>
+        <div className="mx-auto max-w-[1240px] px-6 pt-20 pb-12 sm:px-10">
+          <div className="flex flex-col justify-between gap-16 lg:flex-row lg:items-start">
+            <div className="grid grid-cols-2 gap-x-14 gap-y-10 sm:grid-cols-3 sm:gap-x-20">
+              <div>
+                <p className="text-[13px] font-medium text-[#f7f8f8]">
+                  Product
+                </p>
+                <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
+                  <li>
+                    <Link
+                      href="/desk"
+                      className="transition-colors hover:text-white"
+                    >
+                      Transfer Desk
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/agent"
+                      className="transition-colors hover:text-white"
+                    >
+                      Agent Terminal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/demo"
+                      className="transition-colors hover:text-white"
+                    >
+                      Split-Screen Demo
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-[13px] font-medium text-[#f7f8f8]">
+                  Resources
+                </p>
+                <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
+                  <li>
+                    <a
+                      href="https://pudge.explorer.nervos.org/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="transition-colors hover:text-white"
+                    >
+                      Block Explorer
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://www.nervos.org/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="transition-colors hover:text-white"
+                    >
+                      Nervos Fiber
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-[13px] font-medium text-[#f7f8f8]">
+                  Social
+                </p>
+                <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
+                  <li>
+                    <a
+                      href="https://github.com/nervosnetwork/fiber"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
+                    >
+                      <HugeiconsIcon
+                        icon={GithubIcon}
+                        className="size-4 text-[#f7f8f8]"
+                      />
+                      <span>GitHub</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://x.com/NervosNetwork"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
+                    >
+                      <HugeiconsIcon
+                        icon={NewTwitterIcon}
+                        className="size-4 text-[#f7f8f8]"
+                      />
+                      <span>X (Twitter)</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://discord.com/invite/nervosnetwork"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
+                    >
+                      <HugeiconsIcon
+                        icon={DiscordIcon}
+                        className="size-4 text-[#f7f8f8]"
+                      />
+                      <span>Discord</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-start lg:items-end">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/alden-logo.png"
+                  alt="Alden"
+                  className="h-6 w-6 object-contain"
+                />
+                <span className="text-lg font-medium tracking-[-0.02em] text-white">
+                  Alden
+                </span>
+              </div>
+              <div className="mt-3 flex items-center gap-2.5 text-[11px] text-[#8a8f98]">
+                <Link href="/privacy" className="transition-colors hover:text-white">
+                  Privacy Policy
+                </Link>
+                <span className="text-[#5c616b]">|</span>
+                <Link href="/terms" className="transition-colors hover:text-white">
+                  Terms of Service
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-24 flex flex-col justify-between gap-4 text-xs text-[#8a8f98] sm:flex-row sm:items-center">
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-2 transition-colors hover:text-white"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#30d158]" />
+              <span>All Desks Operational</span>
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                className="size-3.5 text-[#8a8f98]"
+              />
+            </Link>
+            <span>Copyright © 2026 Alden</span>
+          </div>
         </div>
       </footer>
-
-      {/* Thumb-Height Mobile Floating Dock */}
-      <div className="md:hidden fixed bottom-4 inset-x-4 z-50 flex justify-center pointer-events-none">
-        <div className="pointer-events-auto liquid-glass-nav rounded-full p-1.5 flex items-center gap-1 text-xs font-medium">
-          <Link
-            href="/"
-            className="px-4 py-2 rounded-full bg-[var(--cta-primary-bg)] text-[var(--cta-primary-ink)]"
-          >
-            Desk
-          </Link>
-          <Link href="/agent" className="px-4 py-2 rounded-full">
-            Agent
-          </Link>
-          <Link href="/demo" className="px-4 py-2 rounded-full">
-            Demo
-          </Link>
-        </div>
-      </div>
     </div>
   );
 }
