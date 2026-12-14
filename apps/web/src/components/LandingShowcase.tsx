@@ -19,6 +19,8 @@ import type { AgentListing, CorridorCode } from "@/lib/api-types.generated";
 type WorkspaceTab = "summary" | "activity" | "protection";
 type StepMode = "lock" | "cash" | "release";
 
+const SHOWCASE_AMOUNT_USD = 20;
+
 const CORRIDOR_DATA: Record<
   CorridorCode,
   {
@@ -100,10 +102,11 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
     const feeBps = best?.feeBps ?? base.feeBps;
     const rawDesk = best?.displayName ?? base.desk;
     const desk = rawDesk.replace(/\s*\([^)]*\)/g, "").trim() || base.desk;
-    const raw = 100 * rate * (1 - feeBps / 10_000);
+    const raw = SHOWCASE_AMOUNT_USD * rate * (1 - feeBps / 10_000);
+    const feeUsd = (SHOWCASE_AMOUNT_USD * feeBps) / 10_000;
     const payout =
       corridor === "IDR" ? Math.round(raw) : Math.round(raw * 100) / 100;
-    return { ...base, rate, feeBps, desk, payout };
+    return { ...base, rate, feeBps, feeUsd, desk, payout };
   }, [agents, corridor]);
 
   const step = STEP_STATES[stepMode];
@@ -160,7 +163,7 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
                   Alden
                 </span>
                 <span className="font-mono-data text-[10px] text-[#5c616b]">
-                  LIVE
+                  TESTNET
                 </span>
               </div>
 
@@ -218,7 +221,7 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
             </div>
 
             <div className="px-2 text-[11px] text-[#5c616b]">
-              Zero-custody rail
+              CKB Pudge testnet · 25 RUSD cap
             </div>
           </aside>
 
@@ -303,7 +306,7 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
             <div className="mt-10 max-w-[480px]">
               <div className="flex flex-wrap items-baseline gap-3">
                 <span className="font-mono-data text-sm text-[#8a8f98]">
-                  100.00 USD →
+                  {SHOWCASE_AMOUNT_USD.toFixed(2)} USD →
                 </span>
                 <span className="font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-4xl">
                   <GlassCounter
@@ -348,7 +351,8 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
                     <div className="flex items-center justify-between py-4">
                       <span className="text-[#8a8f98]">Transfer fee</span>
                       <span className="font-mono-data text-[#f7f8f8]">
-                        {(activeQuote.feeBps / 100).toFixed(2)}%
+                        {(activeQuote.feeBps / 100).toFixed(2)}% (
+                        {activeQuote.feeUsd.toFixed(2)} USD)
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-4">
@@ -377,7 +381,7 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
                       },
                       {
                         dot: "bg-[#f5a623]",
-                        text: "100.00 USD locked in protected hold",
+                        text: `${SHOWCASE_AMOUNT_USD.toFixed(2)} USD locked in protected hold`,
                         time: "0.06s",
                       },
                       {
