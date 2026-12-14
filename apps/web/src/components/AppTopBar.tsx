@@ -10,7 +10,6 @@ import { getHealth, type HealthResponse } from "@/lib/api-client";
 import { getPreferredEntryHref } from "@/lib/session-state";
 
 const LANDING_NAV_ITEMS = [
-  { href: "/demo", label: "Live Demo" },
   { href: "/docs", label: "Docs" },
   { href: "/contact", label: "Contact" },
   { href: "/changelog", label: "Changelog" },

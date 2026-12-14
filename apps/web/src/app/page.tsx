@@ -920,14 +920,6 @@ export default function AldenLandingPage() {
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <Link
-                      href="/demo"
-                      className="transition-colors hover:text-white"
-                    >
-                      Live Demo
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
                       href="/docs"
                       className="transition-colors hover:text-white"
                     >
