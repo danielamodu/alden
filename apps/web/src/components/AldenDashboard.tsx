@@ -88,7 +88,6 @@ const CORRIDOR_META: Record<
     country: string;
     currencyName: string;
     fallbackRate: number;
-    defaultRailsNote: string;
     rails: string[];
     accountHint: string;
   }
@@ -97,7 +96,6 @@ const CORRIDOR_META: Record<
     country: "Indonesia",
     currencyName: "Indonesian Rupiah",
     fallbackRate: 16_250,
-    defaultRailsNote: "BRI · BCA · QRIS",
     rails: ["BCA", "BRI", "QRIS", "Cash Desk"],
     accountHint: "e.g. BCA 8830192841",
   },
@@ -105,7 +103,6 @@ const CORRIDOR_META: Record<
     country: "Nigeria",
     currencyName: "Nigerian Naira",
     fallbackRate: 1_585,
-    defaultRailsNote: "GTBank · OPay · Cash Desks",
     rails: ["GTBank", "OPay", "Kuda", "Cash Desk"],
     accountHint: "e.g. OPay 8031234567",
   },
@@ -113,7 +110,6 @@ const CORRIDOR_META: Record<
     country: "Philippines",
     currencyName: "Philippine Peso",
     fallbackRate: 58.2,
-    defaultRailsNote: "GCash · InstaPay",
     rails: ["GCash", "InstaPay", "Maya", "Cash Desk"],
     accountHint: "e.g. GCash 09171234567",
   },
@@ -142,15 +138,6 @@ function toUnits(displayAmount: string): string {
   const num = Number(cleaned);
   if (!Number.isFinite(num) || num <= 0) return "0";
   return Math.round(num * 1e8).toString();
-}
-
-function formatUnits(unitsStr: string): string {
-  const num = Number(unitsStr);
-  if (!Number.isFinite(num)) return "0.00";
-  return (num / 1e8).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 function formatFiatNumeric(
@@ -303,7 +290,6 @@ export function AldenDashboard() {
 
   const walletAddress = walletInfo.address;
 
-  // Guard: require login + completed onboarding before rendering Dashboard
   useEffect(() => {
     if (!isReturningUser()) {
       router.replace("/login");
@@ -316,7 +302,6 @@ export function AldenDashboard() {
     setAuthorized(true);
   }, [router]);
 
-  // Sync saved onboarding profile (per wallet or active local profile)
   useEffect(() => {
     const profile = getOnboardingProfile(walletAddress);
     if (!profile) return;
@@ -334,12 +319,8 @@ export function AldenDashboard() {
 
   const fetchDashboardData = useCallback(async () => {
     const [aRes, hRes] = await Promise.allSettled([getAgents(), getHealth()]);
-    if (aRes.status === "fulfilled") {
-      setAgents(aRes.value);
-    }
-    if (hRes.status === "fulfilled") {
-      setHealth(hRes.value);
-    }
+    if (aRes.status === "fulfilled") setAgents(aRes.value);
+    if (hRes.status === "fulfilled") setHealth(hRes.value);
     setAgentsLoading(false);
   }, []);
 
@@ -349,7 +330,7 @@ export function AldenDashboard() {
       const list = await listTrades();
       setTrades(list);
     } catch {
-      // Backend offline or no session yet; keep quiet list state.
+      // Offline or unauthenticated session
     } finally {
       setTradesLoading(false);
     }
@@ -365,7 +346,6 @@ export function AldenDashboard() {
     return () => window.clearInterval(timer);
   }, [authorized, fetchDashboardData, fetchTradesHistory]);
 
-  // Restore saved active transfer if reloaded mid-flight
   useEffect(() => {
     if (!authorized) return;
     const savedId = window.localStorage.getItem(ACTIVE_TRADE_KEY);
@@ -381,7 +361,6 @@ export function AldenDashboard() {
       });
   }, [authorized]);
 
-  // Subscribe to real-time SSE for active transfer
   useEffect(() => {
     if (!trade) return;
     const terminal =
@@ -420,9 +399,7 @@ export function AldenDashboard() {
           return ev.trade;
         });
       },
-      () => {
-        // Ignore transient SSE drops; reconnect handles it.
-      },
+      () => {},
     );
     return unsub;
   }, [trade?.id, trade?.status, fetchTradesHistory]);
@@ -538,6 +515,11 @@ export function AldenDashboard() {
     });
   }, [quotedRate, quotedFeeBps, corridor]);
 
+  const completedTradesCount = useMemo(
+    () => trades.filter((t) => t.status === "SETTLED").length,
+    [trades],
+  );
+
   const handleSelectCorridor = (next: OnboardingCorridor) => {
     setCorridor(next);
     const rails = CORRIDOR_META[next].rails;
@@ -567,7 +549,7 @@ export function AldenDashboard() {
     }
     if (exceedsCap) {
       setErrorMessage(
-        `Preview transfer limit is ${MAX_DEMO_CAP[asset]} ${asset} per transfer.`,
+        `Preview limit is ${MAX_DEMO_CAP[asset]} ${asset} per transfer.`,
       );
       return;
     }
@@ -842,11 +824,9 @@ export function AldenDashboard() {
       className="relative grid min-h-dvh bg-[#08090a] text-[#f7f8f8] lg:h-dvh lg:overflow-hidden md:grid-cols-[232px_minmax(0,1fr)]"
     >
       <div aria-hidden className="alden-grain" />
-      {cccReady ? (
-        <WalletStateObserver onUpdate={setWalletInfo} />
-      ) : null}
+      {cccReady ? <WalletStateObserver onUpdate={setWalletInfo} /> : null}
 
-      {/* Single Clean Sidebar */}
+      {/* Left Sidebar (Preserved & Solid) */}
       <aside className="relative z-10 hidden flex-col justify-between border-r border-white/[0.06] bg-[#0b0c0f] p-5 md:flex">
         <div className="space-y-8">
           <div className="flex items-center justify-between px-2">
@@ -998,9 +978,9 @@ export function AldenDashboard() {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="relative z-10 flex flex-col bg-[#08090a] lg:overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] px-6 sm:px-8">
+      {/* Main Content — Full-Bleed Architectural Hairline Grid */}
+      <main className="relative z-10 flex min-h-0 flex-col bg-[#08090a] lg:overflow-hidden">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] px-6 sm:px-7">
           <div className="flex items-center gap-2.5 text-xs">
             <Link href="/" className="md:hidden">
               <Image
@@ -1049,19 +1029,20 @@ export function AldenDashboard() {
           </div>
         </header>
 
-        {/* TAB 1: OVERVIEW (Default Mercury x Wise x Linear Home) */}
+        {/* TAB 1: OVERVIEW — Full-Bleed Edge-to-Edge Architectural Bento */}
         {tab === "overview" ? (
-          <div className="flex-1 p-6 sm:p-8 lg:overflow-y-auto">
-            <div className="mx-auto max-w-[1120px] space-y-6">
-              {/* Top Balance & Quick Actions Banner */}
-              <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#111317] to-[#0b0c0f] p-6 sm:p-7">
+          <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-[1.35fr_1fr] lg:divide-x lg:divide-y-0">
+            {/* Left Column: Balance Band + Activity Fill + Corridor Strip */}
+            <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] divide-y divide-white/[0.06]">
+              {/* Row 1: Flush Balance & Quick Actions */}
+              <section className="relative overflow-hidden px-6 py-5 sm:px-8 sm:py-6">
                 <Image
                   src="/art/statue-base.jpg"
                   alt=""
                   aria-hidden="true"
                   fill
                   priority
-                  sizes="500px"
+                  sizes="520px"
                   quality={60}
                   className="pointer-events-none select-none object-cover object-right opacity-[0.14] grayscale"
                 />
@@ -1070,11 +1051,11 @@ export function AldenDashboard() {
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(to right, #0d0f13 0%, rgba(13,15,19,0.88) 55%, rgba(13,15,19,0.55) 100%)",
+                      "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.88) 54%, rgba(8,9,10,0.52) 100%)",
                   }}
                 />
 
-                <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+                <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-2 text-xs text-[#8a8f98]">
                       <HugeiconsIcon icon={Wallet01Icon} className="size-3.5" />
@@ -1085,24 +1066,23 @@ export function AldenDashboard() {
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <p className="alden-heading-silk font-mono-data text-3xl font-medium tracking-[-0.03em] sm:text-4xl">
                         {walletInfo.balanceCkb
                           ? `${walletInfo.balanceCkb} CKB`
-                          : `Up to $25.00 USD`}
+                          : "Up to $25.00 USD"}
                       </p>
-                      <span className="font-mono-data text-sm text-[#8a8f98]">
+                      <span className="font-mono-data text-xs text-[#8a8f98]">
                         ≈ {maxCapFiat} {corridor} max per transfer
                       </span>
                     </div>
 
-                    <p className="mt-2 text-xs text-[#6e737d]">
-                      Protected by client-side release keys · Zero platform
-                      custody
+                    <p className="mt-1.5 text-xs text-[#6e737d]">
+                      Protected by client-side release keys · Zero custody
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-3">
                     <GlassButton
                       type="button"
                       size="md"
@@ -1130,240 +1110,240 @@ export function AldenDashboard() {
                 </div>
               </section>
 
-              {/* 2-Column Balanced Overview Grid */}
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-                {/* Left Column */}
-                <div className="space-y-6">
-                  {/* Active Transfer Banner (if mid-flight) */}
-                  {trade && !isTradeTerminal ? (
-                    <div className="rounded-2xl border border-white/[0.12] bg-[#0e1014] p-5">
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2.5 text-xs">
-                          <span
-                            className={`h-2 w-2 rounded-full ${activeStatus?.dot ?? "bg-[#f5a623]"}`}
-                          />
-                          <span className="font-medium text-[#f7f8f8]">
-                            Active Transfer · {activeStatus?.label}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setTab("convert")}
-                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#f7f8f8] hover:opacity-80"
-                        >
-                          <span>Open</span>
-                          <HugeiconsIcon
-                            icon={ArrowRight02Icon}
-                            className="size-3.5"
-                          />
-                        </button>
-                      </div>
-                      <p className="mt-2 font-mono-data text-lg text-[#f7f8f8]">
-                        {trade.displayAmount} {trade.asset} &rarr;{" "}
-                        {trade.fiatAmount} {trade.corridor}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {/* Recent Activity Card */}
-                  <section className="rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-sm font-medium text-[#f7f8f8]">
-                        Recent Activity
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => setTab("activity")}
-                        className="cursor-pointer text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
-                      >
-                        View all &rarr;
-                      </button>
-                    </div>
-
-                    {trades.length > 0 ? (
-                      <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
-                        {trades.slice(0, 5).map((item) => {
-                          const st = statusMeta(item.status);
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between gap-4 py-3.5"
-                            >
-                              <div className="space-y-0.5">
-                                <p className="font-mono-data text-[13px] text-[#f7f8f8]">
-                                  {item.displayAmount} {item.asset} &rarr;{" "}
-                                  {item.fiatAmount} {item.corridor}
-                                </p>
-                                <div className="flex items-center gap-2 text-[11px] text-[#8a8f98]">
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full ${st.dot}`}
-                                  />
-                                  <span>{st.label}</span>
-                                  <span>&middot;</span>
-                                  <span>
-                                    {item.direction === "CASH_OUT"
-                                      ? "Cash Out"
-                                      : "Add Dollars"}
-                                  </span>
-                                </div>
-                              </div>
-                              <Link
-                                href={`/receipts/${item.id}`}
-                                className="inline-flex items-center gap-1 text-xs text-[#8a8f98] hover:text-[#f7f8f8]"
-                              >
-                                <span>Receipt</span>
-                                <HugeiconsIcon
-                                  icon={ArrowUpRight01Icon}
-                                  className="size-3.5"
-                                />
-                              </Link>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="relative flex h-44 flex-col justify-end overflow-hidden rounded-xl border border-white/[0.06] p-5">
-                        <Image
-                          src="/art/amphora.jpg"
-                          alt=""
-                          aria-hidden="true"
-                          fill
-                          sizes="450px"
-                          quality={60}
-                          className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
-                        />
-                        <div
-                          aria-hidden
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0c0f] via-[#0b0c0f]/80 to-[#0b0c0f]/45"
-                        />
-                        <div className="relative z-10 max-w-xs space-y-1.5">
-                          <p className="text-sm font-medium text-[#f7f8f8]">
-                            No transfers yet
-                          </p>
-                          <p className="text-xs leading-relaxed text-[#8a8f98]">
-                            Your completed conversions and verifiable receipts
-                            will show up here.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </section>
-
-                  {/* Live Corridor Rates Strip */}
-                  <section className="rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-sm font-medium text-[#f7f8f8]">
-                        Live Corridor Rates
-                      </h2>
-                      <span className="text-[11px] text-[#5c616b]">
-                        Select default
-                      </span>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      {corridorRateCards.map((c) => {
-                        const selected = corridor === c.code;
-                        return (
-                          <button
-                            key={c.code}
-                            type="button"
-                            onClick={() => handleSelectCorridor(c.code)}
-                            className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                              selected
-                                ? "border-white/[0.24] bg-white/[0.06]"
-                                : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.15]"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium text-[#f7f8f8]">
-                                {c.country}
-                              </span>
-                              <span className="font-mono-data text-[10px] text-[#6e737d]">
-                                {c.code}
-                              </span>
-                            </div>
-                            <p className="mt-2 font-mono-data text-sm text-[#f7f8f8]">
-                              {c.rate.toLocaleString("en-US", {
-                                maximumFractionDigits: c.code === "IDR" ? 0 : 2,
-                              })}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-[#6e737d]">
-                              {c.feePct}% fee
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
+              {/* Row 2: Expanding Recent Activity Cell */}
+              <section className="relative flex min-h-0 flex-col overflow-hidden px-6 py-5 sm:px-8 sm:py-6">
+                <div className="relative z-10 mb-4 flex shrink-0 items-center justify-between">
+                  <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
+                    Recent Activity
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("activity")}
+                    className="cursor-pointer text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                  >
+                    View all &rarr;
+                  </button>
                 </div>
 
-                {/* Right Column: Quick Converter + Saved Payout Rail */}
-                <div className="space-y-6">
-                  <section className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#101216] to-[#0b0c0f] p-6">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-medium text-[#f7f8f8]">
-                        Quick Converter
-                      </h2>
-                      <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
-                        <button
-                          type="button"
-                          onClick={() => setDirection("CASH_OUT")}
-                          className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                            direction === "CASH_OUT"
-                              ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
-                              : "text-[#8a8f98]"
-                          }`}
+                {trade && !isTradeTerminal ? (
+                  <div className="relative z-10 mb-4 flex shrink-0 items-center justify-between gap-4 border border-white/[0.1] bg-[#0d0f13] px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`h-2 w-2 rounded-full ${activeStatus?.dot ?? "bg-[#f5a623]"}`}
+                      />
+                      <div>
+                        <p className="text-xs font-medium text-[#f7f8f8]">
+                          Active Transfer · {activeStatus?.label}
+                        </p>
+                        <p className="font-mono-data text-xs text-[#8a8f98]">
+                          {trade.displayAmount} {trade.asset} &rarr;{" "}
+                          {trade.fiatAmount} {trade.corridor}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTab("convert")}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#f7f8f8] hover:opacity-80"
+                    >
+                      <span>Resume</span>
+                      <HugeiconsIcon
+                        icon={ArrowRight02Icon}
+                        className="size-3.5"
+                      />
+                    </button>
+                  </div>
+                ) : null}
+
+                {trades.length > 0 ? (
+                  <div className="relative z-10 min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto border-t border-white/[0.06]">
+                    {trades.map((item) => {
+                      const st = statusMeta(item.status);
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-4 py-3.5"
                         >
-                          Cash Out
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDirection("CASH_IN")}
-                          className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
-                            direction === "CASH_IN"
-                              ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
-                              : "text-[#8a8f98]"
-                          }`}
-                        >
-                          Add USD
-                        </button>
+                          <div className="space-y-0.5">
+                            <p className="font-mono-data text-[13px] text-[#f7f8f8]">
+                              {item.displayAmount} {item.asset} &rarr;{" "}
+                              {item.fiatAmount} {item.corridor}
+                            </p>
+                            <div className="flex items-center gap-2 text-[11px] text-[#8a8f98]">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${st.dot}`}
+                              />
+                              <span>{st.label}</span>
+                              <span>&middot;</span>
+                              <span>
+                                {item.direction === "CASH_OUT"
+                                  ? "Cash Out"
+                                  : "Add Dollars"}
+                              </span>
+                            </div>
+                          </div>
+                          <Link
+                            href={`/receipts/${item.id}`}
+                            className="inline-flex items-center gap-1 text-xs text-[#8a8f98] hover:text-[#f7f8f8]"
+                          >
+                            <span>Receipt</span>
+                            <HugeiconsIcon
+                              icon={ArrowUpRight01Icon}
+                              className="size-3.5"
+                            />
+                          </Link>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="relative flex min-h-[160px] flex-1 flex-col justify-end overflow-hidden border-t border-white/[0.06] pt-4">
+                    <Image
+                      src="/art/amphora.jpg"
+                      alt=""
+                      aria-hidden="true"
+                      fill
+                      sizes="560px"
+                      quality={60}
+                      className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
+                    />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background: [
+                          "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.82) 52%, rgba(8,9,10,0.45) 100%)",
+                          "linear-gradient(to bottom, #08090a 0%, transparent 30%, rgba(8,9,10,0.88) 100%)",
+                        ].join(", "),
+                      }}
+                    />
+                    <div className="relative z-10 max-w-sm pb-2">
+                      <p className="alden-heading-silk text-xl font-medium tracking-[-0.02em]">
+                        No transfers yet
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#8a8f98]">
+                        Your completed conversions, protected holds, and
+                        verifiable receipts appear here.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Row 3: Flush 3-Column Live Corridor Rates Strip */}
+              <section className="grid grid-cols-3 divide-x divide-white/[0.06]">
+                {corridorRateCards.map((c) => {
+                  const selected = corridor === c.code;
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => handleSelectCorridor(c.code)}
+                      className={`relative cursor-pointer px-5 py-4 text-left transition-colors sm:px-6 ${
+                        selected
+                          ? "bg-white/[0.04]"
+                          : "bg-transparent hover:bg-white/[0.02]"
+                      }`}
+                    >
+                      {selected ? (
+                        <span
+                          aria-hidden
+                          className="absolute inset-x-0 top-0 h-[1.5px] bg-[#f7f8f8]"
+                        />
+                      ) : null}
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#f7f8f8]">
+                          {c.country}
+                        </span>
+                        <span className="font-mono-data text-[10px] text-[#6e737d]">
+                          {c.code}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 font-mono-data text-base font-medium text-[#f7f8f8]">
+                        {c.rate.toLocaleString("en-US", {
+                          maximumFractionDigits: c.code === "IDR" ? 0 : 2,
+                        })}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#6e737d]">
+                        {c.feePct}% fee
+                      </p>
+                    </button>
+                  );
+                })}
+              </section>
+            </div>
+
+            {/* Right Column: Edge-to-Edge Quick Converter + Payout Strip */}
+            <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] divide-y divide-white/[0.06] bg-[#090a0d]">
+              {/* Top: Full-Height Quick Converter */}
+              <section className="flex min-h-0 flex-col justify-between p-6 sm:p-7">
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
+                      Quick Converter
+                    </h2>
+                    <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setDirection("CASH_OUT")}
+                        className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                          direction === "CASH_OUT"
+                            ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
+                            : "text-[#8a8f98]"
+                        }`}
+                      >
+                        Cash Out
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDirection("CASH_IN")}
+                        className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
+                          direction === "CASH_IN"
+                            ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
+                            : "text-[#8a8f98]"
+                        }`}
+                      >
+                        Add USD
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Amount Input Field */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.12] pb-3 focus-within:border-white/[0.4]">
+                      <input
+                        aria-label="Quick amount"
+                        type="number"
+                        min="0.1"
+                        step="any"
+                        max={MAX_DEMO_CAP[asset]}
+                        value={amountInput}
+                        onChange={(e) => {
+                          setErrorMessage(null);
+                          setAmountInput(e.target.value);
+                        }}
+                        className="w-32 bg-transparent font-mono-data text-3xl font-medium text-[#f7f8f8] outline-none"
+                      />
+
+                      <div className="flex items-center gap-1 text-xs">
+                        {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => handleAssetChange(sym)}
+                            className={`cursor-pointer rounded-md px-2.5 py-1 font-mono-data transition-colors ${
+                              asset === sym
+                                ? "bg-white/[0.12] font-medium text-[#f7f8f8]"
+                                : "text-[#6e737d] hover:text-[#f7f8f8]"
+                            }`}
+                          >
+                            {sym}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
-                    <div className="mt-5 space-y-4">
-                      <div className="flex items-center justify-between rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 focus-within:border-white/[0.28]">
-                        <input
-                          aria-label="Quick amount"
-                          type="number"
-                          min="0.1"
-                          step="any"
-                          max={MAX_DEMO_CAP[asset]}
-                          value={amountInput}
-                          onChange={(e) => {
-                            setErrorMessage(null);
-                            setAmountInput(e.target.value);
-                          }}
-                          className="w-28 bg-transparent font-mono-data text-2xl font-medium text-[#f7f8f8] outline-none"
-                        />
-
-                        <div className="flex items-center gap-1 text-xs">
-                          {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
-                            <button
-                              key={sym}
-                              type="button"
-                              onClick={() => handleAssetChange(sym)}
-                              className={`cursor-pointer rounded-md px-2 py-1 font-mono-data transition-colors ${
-                                asset === sym
-                                  ? "bg-white/[0.12] font-medium text-[#f7f8f8]"
-                                  : "text-[#6e737d] hover:text-[#f7f8f8]"
-                              }`}
-                            >
-                              {sym}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         {QUICK_AMOUNTS[asset].map((preset) => (
                           <button
@@ -1380,15 +1360,189 @@ export function AldenDashboard() {
                           </button>
                         ))}
                       </div>
+                      <span className="font-mono-data text-[11px] text-[#5c616b]">
+                        Max {MAX_DEMO_CAP[asset]}
+                      </span>
+                    </div>
+                  </div>
 
-                      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-                        <p className="text-[11px] text-[#8a8f98]">
-                          {direction === "CASH_OUT"
-                            ? "You receive in local cash"
-                            : "Local cash you send"}
-                        </p>
-                        <div className="mt-1.5 flex items-baseline gap-2">
-                          <span className="font-mono-data text-2xl font-medium tracking-[-0.02em] text-[#f7f8f8]">
+                  {/* Payout Readout */}
+                  <div className="border-y border-white/[0.06] py-5">
+                    <p className="text-xs text-[#8a8f98]">
+                      {direction === "CASH_OUT"
+                        ? "You receive in local cash"
+                        : "Local cash you send"}
+                    </p>
+                    <div className="mt-2 flex items-baseline gap-2.5">
+                      <span className="font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-4xl">
+                        <GlassCounter
+                          value={fiatNumeric}
+                          follow
+                          format={{
+                            minimumFractionDigits: corridor === "IDR" ? 0 : 2,
+                            maximumFractionDigits: corridor === "IDR" ? 0 : 2,
+                          }}
+                        />
+                      </span>
+                      <span className="font-mono-data text-sm text-[#8a8f98]">
+                        {corridor}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Rate & Fee Rows */}
+                  <div className="divide-y divide-white/[0.06] text-xs">
+                    <div className="flex justify-between py-3">
+                      <span className="text-[#8a8f98]">Exchange rate</span>
+                      <span className="font-mono-data text-[#f7f8f8]">
+                        1 {asset} ={" "}
+                        {quotedRate.toLocaleString("en-US", {
+                          maximumFractionDigits: corridor === "IDR" ? 0 : 2,
+                        })}{" "}
+                        {corridor}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-3">
+                      <span className="text-[#8a8f98]">Fee</span>
+                      <span className="font-mono-data text-[#f7f8f8]">
+                        {(quotedFeeBps / 100).toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-3">
+                      <span className="text-[#8a8f98]">Cash desk</span>
+                      <span className="text-[#f7f8f8]">{matchedDeskLabel}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <GlassButton
+                    type="button"
+                    size="md"
+                    material="tinted"
+                    pull={false}
+                    onClick={() => setTab("convert")}
+                    icon={
+                      <HugeiconsIcon
+                        icon={ArrowRight02Icon}
+                        size={15}
+                        strokeWidth={1.8}
+                      />
+                    }
+                    iconPosition="end"
+                    className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
+                  >
+                    Continue to transfer
+                  </GlassButton>
+                </div>
+              </section>
+
+              {/* Bottom: Flush Payout Destination Strip */}
+              <section className="flex items-center justify-between gap-4 px-6 py-4 sm:px-7 sm:py-5">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-2 text-xs text-[#8a8f98]">
+                    <HugeiconsIcon icon={BankIcon} className="size-3.5" />
+                    <span>Payout destination</span>
+                  </div>
+                  <p className="mt-1 truncate text-sm font-medium text-[#f7f8f8]">
+                    {payoutSummary}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("settings")}
+                  className="shrink-0 cursor-pointer text-xs text-[#8a8f98] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#f7f8f8]"
+                >
+                  Change
+                </button>
+              </section>
+            </div>
+          </div>
+        ) : null}
+
+        {/* TAB 2: CONVERT — Full-Bleed Split Transfer Stage */}
+        {tab === "convert" ? (
+          <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-[1.35fr_1fr] lg:divide-x lg:divide-y-0">
+            {/* Left Stage */}
+            <section className="flex min-h-0 flex-col justify-between p-6 sm:p-8">
+              {!trade ? (
+                <>
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
+                      <div className="flex items-center gap-6 text-[13px]">
+                        <button
+                          type="button"
+                          onClick={() => setDirection("CASH_OUT")}
+                          className={`relative cursor-pointer pb-1 transition-colors ${
+                            direction === "CASH_OUT"
+                              ? "font-medium text-[#f7f8f8]"
+                              : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                          }`}
+                        >
+                          Cash Out (USD → {corridor})
+                          {direction === "CASH_OUT" ? (
+                            <span className="absolute right-0 -bottom-[17px] left-0 h-[1.5px] bg-[#f7f8f8]" />
+                          ) : null}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDirection("CASH_IN")}
+                          className={`relative cursor-pointer pb-1 transition-colors ${
+                            direction === "CASH_IN"
+                              ? "font-medium text-[#f7f8f8]"
+                              : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                          }`}
+                        >
+                          Add Dollars ({corridor} → USD)
+                          {direction === "CASH_IN" ? (
+                            <span className="absolute right-0 -bottom-[17px] left-0 h-[1.5px] bg-[#f7f8f8]" />
+                          ) : null}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
+                        {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => handleAssetChange(sym)}
+                            className={`cursor-pointer rounded-full px-3 py-1 font-mono-data transition-colors ${
+                              asset === sym
+                                ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
+                                : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                            }`}
+                          >
+                            {sym}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+                        <div className="inline-flex items-baseline gap-2 border-b border-white/[0.14] pb-1 focus-within:border-white/[0.45]">
+                          <input
+                            aria-label="Transfer amount"
+                            type="number"
+                            min="0.1"
+                            step="any"
+                            max={MAX_DEMO_CAP[asset]}
+                            value={amountInput}
+                            onChange={(e) => {
+                              setErrorMessage(null);
+                              setAmountInput(e.target.value);
+                            }}
+                            className="w-28 bg-transparent font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8] outline-none sm:text-4xl"
+                          />
+                          <span className="font-mono-data text-xs text-[#8a8f98]">
+                            {asset}
+                          </span>
+                        </div>
+
+                        <span className="text-[#5c616b]">&rarr;</span>
+
+                        <div className="inline-flex items-baseline gap-2.5">
+                          <span className="font-mono-data text-[36px] leading-none font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-[46px]">
                             <GlassCounter
                               value={fiatNumeric}
                               follow
@@ -1400,742 +1554,575 @@ export function AldenDashboard() {
                               }}
                             />
                           </span>
-                          <span className="font-mono-data text-xs text-[#8a8f98]">
+                          <span className="font-mono-data text-sm text-[#8a8f98]">
                             {corridor}
                           </span>
                         </div>
                       </div>
 
-                      <div className="divide-y divide-white/[0.06] text-xs">
-                        <div className="flex justify-between py-2.5">
-                          <span className="text-[#8a8f98]">Exchange rate</span>
-                          <span className="font-mono-data text-[#f7f8f8]">
-                            1 {asset} ={" "}
-                            {quotedRate.toLocaleString("en-US", {
-                              maximumFractionDigits: corridor === "IDR" ? 0 : 2,
-                            })}{" "}
-                            {corridor}
-                          </span>
-                        </div>
-                        <div className="flex justify-between py-2.5">
-                          <span className="text-[#8a8f98]">Fee</span>
-                          <span className="font-mono-data text-[#f7f8f8]">
-                            {(quotedFeeBps / 100).toFixed(2)}%
-                          </span>
-                        </div>
-                      </div>
-
-                      <GlassButton
-                        type="button"
-                        size="md"
-                        material="tinted"
-                        pull={false}
-                        onClick={() => setTab("convert")}
-                        icon={
-                          <HugeiconsIcon
-                            icon={ArrowRight02Icon}
-                            size={15}
-                            strokeWidth={1.8}
-                          />
-                        }
-                        iconPosition="end"
-                        className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
-                      >
-                        Continue to transfer
-                      </GlassButton>
-                    </div>
-                  </section>
-
-                  {/* Saved Payout Rail Card */}
-                  <section className="rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="inline-flex items-center gap-2 text-xs text-[#8a8f98]">
-                        <HugeiconsIcon icon={BankIcon} className="size-3.5" />
-                        <span>Payout destination</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setTab("settings")}
-                        className="cursor-pointer text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
-                      >
-                        Change
-                      </button>
-                    </div>
-                    <p className="mt-2.5 text-sm font-medium text-[#f7f8f8]">
-                      {payoutSummary}
-                    </p>
-                    <p className="mt-1 text-xs text-[#6e737d]">
-                      Your release code stays on this device until local cash
-                      arrives.
-                    </p>
-                  </section>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {/* TAB 2: CONVERT (Clean 2-Column Workspace — Zero Jargon) */}
-        {tab === "convert" ? (
-          <div className="flex-1 p-6 sm:p-8 lg:overflow-y-auto">
-            <div className="mx-auto grid max-w-[1120px] gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-              {/* Left Stage */}
-              <section className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#101216] to-[#0b0c0f] p-6 sm:p-8">
-                {!trade ? (
-                  <>
-                    <div className="space-y-7">
-                      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
-                        <div className="flex items-center gap-6 text-[13px]">
-                          <button
-                            type="button"
-                            onClick={() => setDirection("CASH_OUT")}
-                            className={`relative cursor-pointer pb-1 transition-colors ${
-                              direction === "CASH_OUT"
-                                ? "font-medium text-[#f7f8f8]"
-                                : "text-[#8a8f98] hover:text-[#f7f8f8]"
-                            }`}
-                          >
-                            Cash Out (USD → {corridor})
-                            {direction === "CASH_OUT" ? (
-                              <span className="absolute right-0 -bottom-[17px] left-0 h-[1.5px] bg-[#f7f8f8]" />
-                            ) : null}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDirection("CASH_IN")}
-                            className={`relative cursor-pointer pb-1 transition-colors ${
-                              direction === "CASH_IN"
-                                ? "font-medium text-[#f7f8f8]"
-                                : "text-[#8a8f98] hover:text-[#f7f8f8]"
-                            }`}
-                          >
-                            Add Dollars ({corridor} → USD)
-                            {direction === "CASH_IN" ? (
-                              <span className="absolute right-0 -bottom-[17px] left-0 h-[1.5px] bg-[#f7f8f8]" />
-                            ) : null}
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.02] p-0.5 text-[11px]">
-                          {(["RUSD", "CKB"] as AssetSymbol[]).map((sym) => (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          {QUICK_AMOUNTS[asset].map((preset) => (
                             <button
-                              key={sym}
+                              key={preset}
                               type="button"
-                              onClick={() => handleAssetChange(sym)}
-                              className={`cursor-pointer rounded-full px-3 py-1 font-mono-data transition-colors ${
-                                asset === sym
-                                  ? "bg-white/[0.1] font-medium text-[#f7f8f8]"
-                                  : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                              onClick={() => {
+                                setErrorMessage(null);
+                                setAmountInput(preset);
+                              }}
+                              className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono-data text-[11px] transition-colors ${
+                                amountInput === preset
+                                  ? "border-white/[0.24] bg-white/[0.08] text-[#f7f8f8]"
+                                  : "border-white/[0.07] bg-transparent text-[#8a8f98] hover:text-[#f7f8f8]"
                               }`}
                             >
-                              {sym}
+                              {preset} {asset}
                             </button>
                           ))}
                         </div>
-                      </div>
 
-                      <div>
-                        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                          <div className="inline-flex items-baseline gap-2 border-b border-white/[0.14] pb-1 focus-within:border-white/[0.45]">
-                            <input
-                              aria-label="Transfer amount"
-                              type="number"
-                              min="0.1"
-                              step="any"
-                              max={MAX_DEMO_CAP[asset]}
-                              value={amountInput}
-                              onChange={(e) => {
-                                setErrorMessage(null);
-                                setAmountInput(e.target.value);
-                              }}
-                              className="w-28 bg-transparent font-mono-data text-2xl font-medium tracking-[-0.03em] text-[#f7f8f8] outline-none sm:text-3xl"
-                            />
-                            <span className="font-mono-data text-xs text-[#8a8f98]">
-                              {asset}
-                            </span>
-                          </div>
-
-                          <span className="text-[#5c616b]">&rarr;</span>
-
-                          <div className="inline-flex items-baseline gap-2.5">
-                            <span className="font-mono-data text-[34px] leading-none font-medium tracking-[-0.03em] text-[#f7f8f8] sm:text-[42px]">
-                              <GlassCounter
-                                value={fiatNumeric}
-                                follow
-                                format={{
-                                  minimumFractionDigits:
-                                    corridor === "IDR" ? 0 : 2,
-                                  maximumFractionDigits:
-                                    corridor === "IDR" ? 0 : 2,
-                                }}
-                              />
-                            </span>
-                            <span className="font-mono-data text-sm text-[#8a8f98]">
-                              {corridor}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            {QUICK_AMOUNTS[asset].map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => {
-                                  setErrorMessage(null);
-                                  setAmountInput(preset);
-                                }}
-                                className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono-data text-[11px] transition-colors ${
-                                  amountInput === preset
-                                    ? "border-white/[0.24] bg-white/[0.08] text-[#f7f8f8]"
-                                    : "border-white/[0.07] bg-transparent text-[#8a8f98] hover:text-[#f7f8f8]"
-                                }`}
-                              >
-                                {preset} {asset}
-                              </button>
-                            ))}
-                          </div>
-
-                          <span
-                            className={`font-mono-data text-[11px] ${
-                              exceedsCap ? "text-[#e5484d]" : "text-[#5c616b]"
-                            }`}
-                          >
-                            Max {MAX_DEMO_CAP[asset]} {asset}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="divide-y divide-white/[0.06] border-t border-white/[0.07] text-[13px]">
-                        <div className="flex items-center justify-between gap-4 py-3.5">
-                          <span className="text-[#8a8f98]">Exchange rate</span>
-                          <span className="font-mono-data text-[#f7f8f8]">
-                            1 {asset} ={" "}
-                            {quotedRate.toLocaleString("en-US", {
-                              maximumFractionDigits: corridor === "IDR" ? 0 : 2,
-                            })}{" "}
-                            {corridor}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-4 py-3.5">
-                          <span className="text-[#8a8f98]">Transfer fee</span>
-                          <span className="font-mono-data text-[#f7f8f8]">
-                            {(quotedFeeBps / 100).toFixed(2)}%
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-4 py-3.5">
-                          <span className="text-[#8a8f98]">
-                            Payout destination
-                          </span>
-                          <div className="flex items-center gap-3 text-right">
-                            <span className="text-[#f7f8f8]">
-                              {payoutSummary}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setTab("settings")}
-                              className="cursor-pointer text-xs text-[#8a8f98] underline decoration-white/20 underline-offset-4 hover:text-[#f7f8f8]"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-4 py-3.5">
-                          <span className="text-[#8a8f98]">Cash desk</span>
-                          <span className="text-[#f7f8f8]">
-                            {matchedDeskLabel}
-                          </span>
-                        </div>
+                        <span
+                          className={`font-mono-data text-[11px] ${
+                            exceedsCap ? "text-[#e5484d]" : "text-[#5c616b]"
+                          }`}
+                        >
+                          Max {MAX_DEMO_CAP[asset]} {asset}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-6 space-y-3 pt-4">
-                      {errorMessage ? (
-                        <p role="alert" className="text-xs text-[#e5484d]">
-                          {errorMessage}
-                        </p>
-                      ) : null}
+                    <div className="divide-y divide-white/[0.06] border-t border-white/[0.07] text-[13px]">
+                      <div className="flex items-center justify-between gap-4 py-3.5">
+                        <span className="text-[#8a8f98]">Exchange rate</span>
+                        <span className="font-mono-data text-[#f7f8f8]">
+                          1 {asset} ={" "}
+                          {quotedRate.toLocaleString("en-US", {
+                            maximumFractionDigits: corridor === "IDR" ? 0 : 2,
+                          })}{" "}
+                          {corridor}
+                        </span>
+                      </div>
 
+                      <div className="flex items-center justify-between gap-4 py-3.5">
+                        <span className="text-[#8a8f98]">Transfer fee</span>
+                        <span className="font-mono-data text-[#f7f8f8]">
+                          {(quotedFeeBps / 100).toFixed(2)}%
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 py-3.5">
+                        <span className="text-[#8a8f98]">
+                          Payout destination
+                        </span>
+                        <div className="flex items-center gap-3 text-right">
+                          <span className="text-[#f7f8f8]">
+                            {payoutSummary}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setTab("settings")}
+                            className="cursor-pointer text-xs text-[#8a8f98] underline decoration-white/20 underline-offset-4 hover:text-[#f7f8f8]"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 py-3.5">
+                        <span className="text-[#8a8f98]">Cash desk</span>
+                        <span className="text-[#f7f8f8]">
+                          {matchedDeskLabel}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-4">
+                    {errorMessage ? (
+                      <p role="alert" className="text-xs text-[#e5484d]">
+                        {errorMessage}
+                      </p>
+                    ) : null}
+
+                    <GlassButton
+                      type="button"
+                      size="md"
+                      material="tinted"
+                      pull={false}
+                      disabled={
+                        busyAction === "start" || amountNum <= 0 || exceedsCap
+                      }
+                      onClick={handleStartTransfer}
+                      icon={
+                        <HugeiconsIcon
+                          icon={ArrowRight02Icon}
+                          size={15}
+                          strokeWidth={1.8}
+                        />
+                      }
+                      iconPosition="end"
+                      className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
+                    >
+                      {busyAction === "start"
+                        ? direction === "CASH_OUT"
+                          ? "Locking funds..."
+                          : "Creating request..."
+                        : direction === "CASH_OUT"
+                          ? "Start Protected Transfer"
+                          : "Request Dollar Transfer"}
+                    </GlassButton>
+                  </div>
+                </>
+              ) : (
+                <div className="flex h-full flex-col justify-between space-y-6">
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`h-2 w-2 rounded-full ${activeStatus?.dot ?? "bg-[#8a8f98]"}`}
+                        />
+                        <span
+                          className={`text-xs font-medium ${activeStatus?.text ?? "text-[#f7f8f8]"}`}
+                        >
+                          {activeStatus?.label}
+                        </span>
+                        <span className="text-[#5c616b]">&middot;</span>
+                        <span className="font-mono-data text-xs text-[#8a8f98]">
+                          {trade.id.slice(0, 12)}
+                        </span>
+                      </div>
+
+                      {isTradeTerminal ? (
+                        <button
+                          type="button"
+                          onClick={handleResetTrade}
+                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#8a8f98] hover:text-[#f7f8f8]"
+                        >
+                          <HugeiconsIcon
+                            icon={RefreshIcon}
+                            className="size-3.5"
+                          />
+                          <span>New transfer</span>
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#8a8f98]">
+                        {trade.direction === "CASH_OUT"
+                          ? "Cash Out"
+                          : "Add Dollars"}
+                      </p>
+                      <p className="mt-2 font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8]">
+                        {trade.displayAmount} {trade.asset}{" "}
+                        <span className="text-[#5c616b]">&rarr;</span>{" "}
+                        {trade.fiatAmount} {trade.corridor}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 border-y border-white/[0.06] py-4 text-xs">
+                      {["1. Locked", "2. Cash Sent", "3. Completed"].map(
+                        (label, idx) => {
+                          const reached =
+                            (activeStatus?.stepIndex ?? 0) >= idx + 1;
+                          return (
+                            <div key={label} className="space-y-1.5">
+                              <div
+                                className={`h-[2px] rounded-full ${
+                                  reached ? "bg-[#30d158]" : "bg-white/[0.1]"
+                                }`}
+                              />
+                              <p
+                                className={
+                                  reached ? "text-[#f7f8f8]" : "text-[#5c616b]"
+                                }
+                              >
+                                {label}
+                              </p>
+                            </div>
+                          );
+                        },
+                      )}
+                    </div>
+
+                    {trade.direction === "CASH_OUT" &&
+                    (trade.status === "CREATED" ||
+                      trade.status === "INVOICE_ISSUED") ? (
                       <GlassButton
                         type="button"
                         size="md"
                         material="tinted"
                         pull={false}
-                        disabled={
-                          busyAction === "start" ||
-                          amountNum <= 0 ||
-                          exceedsCap
-                        }
-                        onClick={handleStartTransfer}
-                        icon={
-                          <HugeiconsIcon
-                            icon={ArrowRight02Icon}
-                            size={15}
-                            strokeWidth={1.8}
-                          />
-                        }
-                        iconPosition="end"
+                        disabled={busyAction === "lock"}
+                        onClick={handleRetryLock}
                         className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
                       >
-                        {busyAction === "start"
-                          ? direction === "CASH_OUT"
-                            ? "Locking funds..."
-                            : "Creating request..."
-                          : direction === "CASH_OUT"
-                            ? "Start Protected Transfer"
-                            : "Request Dollar Transfer"}
+                        {busyAction === "lock"
+                          ? "Locking..."
+                          : "Lock Protected Hold"}
                       </GlassButton>
-                    </div>
-                  </>
-                ) : (
-                  /* Active Transfer Tracker */
-                  <div className="flex h-full flex-col justify-between space-y-6">
-                    <div className="space-y-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`h-2 w-2 rounded-full ${activeStatus?.dot ?? "bg-[#8a8f98]"}`}
-                          />
-                          <span
-                            className={`text-xs font-medium ${activeStatus?.text ?? "text-[#f7f8f8]"}`}
-                          >
-                            {activeStatus?.label}
+                    ) : null}
+
+                    {trade.direction === "CASH_OUT" &&
+                    (trade.status === "LOCKED_IN_FLIGHT" ||
+                      trade.status === "FIAT_MARKED_SENT") ? (
+                      <div className="space-y-3">
+                        <p className="text-xs leading-relaxed text-[#8a8f98]">
+                          Once local cash has arrived in{" "}
+                          <span className="text-[#f7f8f8]">
+                            {payoutSummary}
                           </span>
-                          <span className="text-[#5c616b]">&middot;</span>
-                          <span className="font-mono-data text-xs text-[#8a8f98]">
-                            {trade.id.slice(0, 12)}
-                          </span>
-                        </div>
-
-                        {isTradeTerminal ? (
-                          <button
-                            type="button"
-                            onClick={handleResetTrade}
-                            className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#8a8f98] hover:text-[#f7f8f8]"
-                          >
-                            <HugeiconsIcon
-                              icon={RefreshIcon}
-                              className="size-3.5"
-                            />
-                            <span>New transfer</span>
-                          </button>
-                        ) : null}
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-[#8a8f98]">
-                          {trade.direction === "CASH_OUT"
-                            ? "Cash Out"
-                            : "Add Dollars"}
+                          , slide below to complete the transfer.
                         </p>
-                        <p className="mt-2 font-mono-data text-3xl font-medium tracking-[-0.03em] text-[#f7f8f8]">
-                          {trade.displayAmount} {trade.asset}{" "}
-                          <span className="text-[#5c616b]">&rarr;</span>{" "}
-                          {trade.fiatAmount} {trade.corridor}
-                        </p>
+                        <GlassSlideToConfirm
+                          size="md"
+                          fillClassName="bg-[#30d158] text-neutral-950"
+                          pendingLabel="Completing transfer"
+                          successLabel="Completed"
+                          onConfirm={handleReleaseCashOut}
+                          onConfirmError={(err) =>
+                            setErrorMessage(
+                              err instanceof Error
+                                ? err.message
+                                : "Failed to release transfer.",
+                            )
+                          }
+                        >
+                          Slide to release once cash arrives
+                        </GlassSlideToConfirm>
                       </div>
+                    ) : null}
 
-                      <div className="grid grid-cols-3 gap-3 border-y border-white/[0.06] py-4 text-xs">
-                        {["1. Locked", "2. Cash Sent", "3. Completed"].map(
-                          (label, idx) => {
-                            const reached =
-                              (activeStatus?.stepIndex ?? 0) >= idx + 1;
-                            return (
-                              <div key={label} className="space-y-1.5">
-                                <div
-                                  className={`h-[2px] rounded-full ${
-                                    reached ? "bg-[#30d158]" : "bg-white/[0.1]"
-                                  }`}
-                                />
-                                <p
-                                  className={
-                                    reached ? "text-[#f7f8f8]" : "text-[#5c616b]"
-                                  }
-                                >
-                                  {label}
-                                </p>
-                              </div>
-                            );
-                          },
-                        )}
-                      </div>
+                    {trade.direction === "CASH_IN" &&
+                    (trade.status === "CREATED" ||
+                      trade.status === "INVOICE_ISSUED") ? (
+                      <p className="text-xs text-[#8a8f98]">
+                        Waiting for {matchedDeskLabel} to lock{" "}
+                        {trade.displayAmount} {trade.asset} first before you
+                        send cash.
+                      </p>
+                    ) : null}
 
-                      {trade.direction === "CASH_OUT" &&
-                      (trade.status === "CREATED" ||
-                        trade.status === "INVOICE_ISSUED") ? (
+                    {trade.direction === "CASH_IN" &&
+                    trade.status === "LOCKED_IN_FLIGHT" ? (
+                      <form onSubmit={handleMarkFiatSent} className="space-y-3">
+                        <input
+                          type="text"
+                          value={fiatReference}
+                          onChange={(e) => setFiatReference(e.target.value)}
+                          placeholder="Bank or cash reference (e.g. BRI-88421)"
+                          className="h-10 w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 text-[13px] text-[#f7f8f8] placeholder:text-[#5c616b] outline-none focus:border-white/[0.28]"
+                        />
                         <GlassButton
-                          type="button"
+                          type="submit"
                           size="md"
                           material="tinted"
                           pull={false}
-                          disabled={busyAction === "lock"}
-                          onClick={handleRetryLock}
+                          disabled={busyAction === "fiat-sent"}
                           className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
                         >
-                          {busyAction === "lock"
-                            ? "Locking..."
-                            : "Lock Protected Hold"}
+                          {busyAction === "fiat-sent"
+                            ? "Confirming..."
+                            : "Mark Cash Sent"}
                         </GlassButton>
-                      ) : null}
+                      </form>
+                    ) : null}
 
-                      {trade.direction === "CASH_OUT" &&
-                      (trade.status === "LOCKED_IN_FLIGHT" ||
-                        trade.status === "FIAT_MARKED_SENT") ? (
-                        <div className="space-y-3">
-                          <p className="text-xs leading-relaxed text-[#8a8f98]">
-                            Once local cash has arrived in{" "}
-                            <span className="text-[#f7f8f8]">
-                              {payoutSummary}
-                            </span>
-                            , slide below to complete the transfer.
-                          </p>
-                          <GlassSlideToConfirm
-                            size="md"
-                            fillClassName="bg-[#30d158] text-neutral-950"
-                            pendingLabel="Completing transfer"
-                            successLabel="Completed"
-                            onConfirm={handleReleaseCashOut}
-                            onConfirmError={(err) =>
-                              setErrorMessage(
-                                err instanceof Error
-                                  ? err.message
-                                  : "Failed to release transfer.",
-                              )
-                            }
-                          >
-                            Slide to release once cash arrives
-                          </GlassSlideToConfirm>
-                        </div>
-                      ) : null}
+                    {trade.direction === "CASH_IN" &&
+                    trade.status === "FIAT_MARKED_SENT" ? (
+                      <GlassButton
+                        type="button"
+                        size="md"
+                        material="tinted"
+                        pull={false}
+                        onClick={() => setScanDialogOpen(true)}
+                        className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
+                      >
+                        Scan Release QR / Claim Dollars
+                      </GlassButton>
+                    ) : null}
 
-                      {trade.direction === "CASH_IN" &&
-                      (trade.status === "CREATED" ||
-                        trade.status === "INVOICE_ISSUED") ? (
-                        <p className="text-xs text-[#8a8f98]">
-                          Waiting for {matchedDeskLabel} to lock{" "}
-                          {trade.displayAmount} {trade.asset} first before you
-                          send cash.
-                        </p>
-                      ) : null}
-
-                      {trade.direction === "CASH_IN" &&
-                      trade.status === "LOCKED_IN_FLIGHT" ? (
-                        <form onSubmit={handleMarkFiatSent} className="space-y-3">
-                          <input
-                            type="text"
-                            value={fiatReference}
-                            onChange={(e) => setFiatReference(e.target.value)}
-                            placeholder="Bank or cash reference (e.g. BRI-88421)"
-                            className="h-10 w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 text-[13px] text-[#f7f8f8] placeholder:text-[#5c616b] outline-none focus:border-white/[0.28]"
-                          />
-                          <GlassButton
-                            type="submit"
-                            size="md"
-                            material="tinted"
-                            pull={false}
-                            disabled={busyAction === "fiat-sent"}
-                            className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
-                          >
-                            {busyAction === "fiat-sent"
-                              ? "Confirming..."
-                              : "Mark Cash Sent"}
-                          </GlassButton>
-                        </form>
-                      ) : null}
-
-                      {trade.direction === "CASH_IN" &&
-                      trade.status === "FIAT_MARKED_SENT" ? (
-                        <GlassButton
-                          type="button"
-                          size="md"
-                          material="tinted"
-                          pull={false}
-                          onClick={() => setScanDialogOpen(true)}
-                          className="w-full justify-center bg-[#e6e7e9] text-[#08090a]"
-                        >
-                          Scan Release QR / Claim Dollars
-                        </GlassButton>
-                      ) : null}
-
-                      {trade.status === "SETTLED" ? (
-                        <div className="flex items-center justify-between gap-4 border-t border-white/[0.06] pt-4">
-                          <span className="inline-flex items-center gap-2 text-xs text-[#30d158]">
-                            <HugeiconsIcon
-                              icon={CheckmarkCircle02Icon}
-                              className="size-4"
-                            />
-                            <span>
-                              Completed
-                              {trade.settleLatencyMs
-                                ? ` in ${trade.settleLatencyMs}ms`
-                                : ""}
-                            </span>
-                          </span>
-                          <Link
-                            href={`/receipts/${trade.id}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#f7f8f8] hover:opacity-80"
-                          >
-                            <span>View Receipt</span>
-                            <HugeiconsIcon
-                              icon={ArrowRight02Icon}
-                              className="size-3.5"
-                            />
-                          </Link>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className="space-y-3 pt-2">
-                      {errorMessage ? (
-                        <p role="alert" className="text-xs text-[#e5484d]">
-                          {errorMessage}
-                        </p>
-                      ) : null}
-
-                      {isTradeCancellable ? (
-                        <button
-                          type="button"
-                          disabled={busyAction === "cancel"}
-                          onClick={handleCancelTrade}
-                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#8a8f98] hover:text-[#e5484d]"
-                        >
+                    {trade.status === "SETTLED" ? (
+                      <div className="flex items-center justify-between gap-4 border-t border-white/[0.06] pt-4">
+                        <span className="inline-flex items-center gap-2 text-xs text-[#30d158]">
                           <HugeiconsIcon
-                            icon={Cancel01Icon}
-                            className="size-3.5"
+                            icon={CheckmarkCircle02Icon}
+                            className="size-4"
                           />
                           <span>
-                            {busyAction === "cancel"
-                              ? "Cancelling..."
-                              : "Cancel transfer"}
+                            Completed
+                            {trade.settleLatencyMs
+                              ? ` in ${trade.settleLatencyMs}ms`
+                              : ""}
                           </span>
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              {/* Right Panel: Available Cash Desks or QR Protection */}
-              <aside className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6">
-                {!trade ? (
-                  <>
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-xs font-medium text-[#f7f8f8]">
-                          Available Cash Desks ({corridor})
-                        </h2>
-                        <span className="font-mono-data text-[10px] text-[#5c616b]">
-                          {rankedAgents.length > 0
-                            ? `${rankedAgents.filter((r) => r.agent.online).length} online`
-                            : agentsLoading
-                              ? "syncing"
-                              : "standard"}
                         </span>
+                        <Link
+                          href={`/receipts/${trade.id}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#f7f8f8] hover:opacity-80"
+                        >
+                          <span>View Receipt</span>
+                          <HugeiconsIcon
+                            icon={ArrowRight02Icon}
+                            className="size-3.5"
+                          />
+                        </Link>
                       </div>
+                    ) : null}
+                  </div>
 
-                      <div className="mt-3 divide-y divide-white/[0.06] border-y border-white/[0.06]">
-                        {rankedAgents.length > 0 ? (
-                          rankedAgents.map(({ agent, rate }) => {
-                            const selected = activeEntry?.agent.id === agent.id;
-                            return (
-                              <button
-                                key={agent.id}
-                                type="button"
-                                disabled={!agent.online}
-                                onClick={() => setSelectedAgentId(agent.id)}
-                                className={`flex w-full cursor-pointer items-center justify-between py-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-                                  selected
-                                    ? "text-[#f7f8f8]"
-                                    : "text-[#8a8f98] hover:text-[#f7f8f8]"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full ${
-                                      agent.online
-                                        ? "bg-[#30d158]"
-                                        : "bg-[#5c616b]"
-                                    }`}
-                                  />
-                                  <span className="text-xs font-medium">
-                                    {cleanDeskName(agent.displayName)}
-                                  </span>
-                                </div>
-                                <div className="text-right font-mono-data">
-                                  <p className="text-xs text-[#f7f8f8]">
-                                    {rate.toLocaleString("en-US", {
-                                      maximumFractionDigits:
-                                        corridor === "IDR" ? 0 : 2,
-                                    })}{" "}
-                                    {corridor}
-                                  </p>
-                                  <p className="text-[10px] text-[#5c616b]">
-                                    {(agent.feeBps / 100).toFixed(2)}% fee
-                                  </p>
-                                </div>
-                              </button>
-                            );
-                          })
-                        ) : (
-                          <div className="flex items-center justify-between py-3.5 text-xs">
-                            <div className="flex items-center gap-2 text-[#f7f8f8]">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-                              <span className="font-medium">
-                                {activeCorridorMeta.country} Cash Desk
-                              </span>
-                            </div>
-                            <span className="font-mono-data text-[#f7f8f8]">
-                              {activeCorridorMeta.fallbackRate.toLocaleString(
-                                "en-US",
-                                {
-                                  maximumFractionDigits:
-                                    corridor === "IDR" ? 0 : 2,
-                                },
-                              )}{" "}
-                              {corridor}
+                  <div className="space-y-3 pt-2">
+                    {errorMessage ? (
+                      <p role="alert" className="text-xs text-[#e5484d]">
+                        {errorMessage}
+                      </p>
+                    ) : null}
+
+                    {isTradeCancellable ? (
+                      <button
+                        type="button"
+                        disabled={busyAction === "cancel"}
+                        onClick={handleCancelTrade}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#8a8f98] hover:text-[#e5484d]"
+                      >
+                        <HugeiconsIcon
+                          icon={Cancel01Icon}
+                          className="size-3.5"
+                        />
+                        <span>
+                          {busyAction === "cancel"
+                            ? "Cancelling..."
+                            : "Cancel transfer"}
+                        </span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Right Column: Cash Desks + Architectural Protection Strip */}
+            <aside className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] divide-y divide-white/[0.06] bg-[#090a0d]">
+              <div className="min-h-0 overflow-y-auto p-6 sm:p-7">
+                {!trade ? (
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
+                        Available Cash Desks ({corridor})
+                      </h2>
+                      <span className="font-mono-data text-[10px] text-[#5c616b]">
+                        {rankedAgents.length > 0
+                          ? `${rankedAgents.filter((r) => r.agent.online).length} online`
+                          : agentsLoading
+                            ? "syncing"
+                            : "standard"}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 divide-y divide-white/[0.06] border-y border-white/[0.06]">
+                      {rankedAgents.length > 0 ? (
+                        rankedAgents.map(({ agent, rate }) => {
+                          const selected = activeEntry?.agent.id === agent.id;
+                          return (
+                            <button
+                              key={agent.id}
+                              type="button"
+                              disabled={!agent.online}
+                              onClick={() => setSelectedAgentId(agent.id)}
+                              className={`flex w-full cursor-pointer items-center justify-between py-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                                selected
+                                  ? "text-[#f7f8f8]"
+                                  : "text-[#8a8f98] hover:text-[#f7f8f8]"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    agent.online
+                                      ? "bg-[#30d158]"
+                                      : "bg-[#5c616b]"
+                                  }`}
+                                />
+                                <span className="text-xs font-medium">
+                                  {cleanDeskName(agent.displayName)}
+                                </span>
+                              </div>
+                              <div className="text-right font-mono-data">
+                                <p className="text-xs text-[#f7f8f8]">
+                                  {rate.toLocaleString("en-US", {
+                                    maximumFractionDigits:
+                                      corridor === "IDR" ? 0 : 2,
+                                  })}{" "}
+                                  {corridor}
+                                </p>
+                                <p className="text-[10px] text-[#5c616b]">
+                                  {(agent.feeBps / 100).toFixed(2)}% fee
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="flex items-center justify-between py-3.5 text-xs">
+                          <div className="flex items-center gap-2 text-[#f7f8f8]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
+                            <span className="font-medium">
+                              {activeCorridorMeta.country} Cash Desk
                             </span>
                           </div>
-                        )}
-                      </div>
+                          <span className="font-mono-data text-[#f7f8f8]">
+                            {activeCorridorMeta.fallbackRate.toLocaleString(
+                              "en-US",
+                              {
+                                maximumFractionDigits:
+                                  corridor === "IDR" ? 0 : 2,
+                              },
+                            )}{" "}
+                            {corridor}
+                          </span>
+                        </div>
+                      )}
                     </div>
-
-                    <div className="mt-6 space-y-3 border-t border-white/[0.06] pt-5 text-xs text-[#8a8f98]">
-                      <div className="flex items-center gap-2 text-[#f7f8f8]">
-                        <HugeiconsIcon
-                          icon={Shield01Icon}
-                          className="size-3.5 text-[#30d158]"
-                        />
-                        <span className="font-medium">How you are protected</span>
-                      </div>
-                      <p className="leading-relaxed">
-                        1. Rate and payout destination lock before funds move.
-                        <br />
-                        2. Your release code never leaves this device.
-                        <br />
-                        3. Funds only release when you confirm cash arrived.
-                      </p>
-                    </div>
-                  </>
+                  </div>
                 ) : (
-                  <div className="flex h-full flex-col justify-between space-y-6">
-                    <div className="space-y-5">
-                      <div className="flex items-center gap-2">
-                        <HugeiconsIcon
-                          icon={Shield01Icon}
-                          className="size-4 text-[#8a8f98]"
-                        />
-                        <h2 className="text-xs font-medium text-[#f7f8f8]">
-                          Transfer Protection
-                        </h2>
-                      </div>
-
-                      <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
-                        <div className="flex items-center justify-between py-3">
-                          <span className="text-[#8a8f98]">Release code</span>
-                          <span className="text-[#30d158]">
-                            {localPreimage
-                              ? "Held on this device"
-                              : trade.direction === "CASH_IN"
-                                ? "Held by desk"
-                                : "Missing"}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between py-3">
-                          <span className="text-[#8a8f98]">Cash desk</span>
-                          <span className="text-[#f7f8f8]">
-                            {matchedDeskLabel}
-                          </span>
-                        </div>
-                      </div>
-
-                      {localPreimage ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={handleCopyReleaseKey}
-                            className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-[#e5e7eb] hover:border-white/[0.2]"
-                          >
-                            <HugeiconsIcon
-                              icon={Copy01Icon}
-                              className="size-3.5"
-                            />
-                            <span>{copiedKey ? "Copied" : "Copy Code"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setQrDialogOpen(true)}
-                            className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-[#e5e7eb] hover:border-white/[0.2]"
-                          >
-                            <HugeiconsIcon
-                              icon={QrCodeIcon}
-                              className="size-3.5"
-                            />
-                            <span>Release QR</span>
-                          </button>
-                        </div>
-                      ) : null}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-2">
+                      <HugeiconsIcon
+                        icon={Shield01Icon}
+                        className="size-4 text-[#8a8f98]"
+                      />
+                      <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
+                        Transfer Protection
+                      </h2>
                     </div>
 
-                    <p className="text-[11px] leading-relaxed text-[#6e737d]">
-                      Nobody can claim your locked funds without your private
-                      release code.
-                    </p>
+                    <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
+                      <div className="flex items-center justify-between py-3">
+                        <span className="text-[#8a8f98]">Release code</span>
+                        <span className="text-[#30d158]">
+                          {localPreimage
+                            ? "Held on this device"
+                            : trade.direction === "CASH_IN"
+                              ? "Held by desk"
+                              : "Missing"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between py-3">
+                        <span className="text-[#8a8f98]">Cash desk</span>
+                        <span className="text-[#f7f8f8]">
+                          {matchedDeskLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    {localPreimage ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCopyReleaseKey}
+                          className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-[#e5e7eb] hover:border-white/[0.2]"
+                        >
+                          <HugeiconsIcon
+                            icon={Copy01Icon}
+                            className="size-3.5"
+                          />
+                          <span>{copiedKey ? "Copied" : "Copy Code"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQrDialogOpen(true)}
+                          className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] text-xs text-[#e5e7eb] hover:border-white/[0.2]"
+                        >
+                          <HugeiconsIcon
+                            icon={QrCodeIcon}
+                            className="size-3.5"
+                          />
+                          <span>Release QR</span>
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                 )}
+              </div>
 
-                {localPreimage ? (
-                  <GlassDialog
-                    open={qrDialogOpen}
-                    onOpenChange={setQrDialogOpen}
-                  >
-                    <GlassDialogContent>
-                      <GlassDialogTitle>Release QR Code</GlassDialogTitle>
-                      <GlassDialogDescription>
-                        Show this QR code to the cash desk once your cash
-                        clears.
-                      </GlassDialogDescription>
-                      <QrDisplay value={localPreimage} />
-                      <GlassDialogFooter>
-                        <GlassDialogClose variant="solid">Done</GlassDialogClose>
-                      </GlassDialogFooter>
-                    </GlassDialogContent>
-                  </GlassDialog>
-                ) : null}
+              {/* Architectural Protection Footer Strip */}
+              <div className="relative overflow-hidden p-6 sm:p-7">
+                <Image
+                  src="/art/colonnade.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="480px"
+                  quality={60}
+                  className="pointer-events-none select-none object-cover object-right opacity-[0.12] grayscale"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to right, #090a0d 0%, rgba(9,10,13,0.85) 60%, rgba(9,10,13,0.55) 100%)",
+                  }}
+                />
+                <div className="relative z-10 space-y-2 text-xs text-[#8a8f98]">
+                  <div className="flex items-center gap-2 text-[#f7f8f8]">
+                    <HugeiconsIcon
+                      icon={Shield01Icon}
+                      className="size-3.5 text-[#30d158]"
+                    />
+                    <span className="font-medium">How you are protected</span>
+                  </div>
+                  <p className="leading-relaxed">
+                    1. Rate and destination lock before funds move.
+                    <br />
+                    2. Release code stays strictly on your device.
+                    <br />
+                    3. Funds only release when you confirm cash arrived.
+                  </p>
+                </div>
+              </div>
 
-                {trade ? (
-                  <GlassDialog
-                    open={scanDialogOpen}
-                    onOpenChange={setScanDialogOpen}
-                  >
-                    <GlassDialogContent>
-                      <GlassDialogTitle>Scan Release QR</GlassDialogTitle>
-                      <GlassDialogDescription>
-                        Scan the cash desk QR code or paste the release code to
-                        claim your dollars.
-                      </GlassDialogDescription>
-                      <QrScanner onSubmitKey={handleReleaseCashIn} />
-                      <GlassDialogFooter>
-                        <GlassDialogClose variant="quiet">
-                          Cancel
-                        </GlassDialogClose>
-                      </GlassDialogFooter>
-                    </GlassDialogContent>
-                  </GlassDialog>
-                ) : null}
-              </aside>
-            </div>
+              {localPreimage ? (
+                <GlassDialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
+                  <GlassDialogContent>
+                    <GlassDialogTitle>Release QR Code</GlassDialogTitle>
+                    <GlassDialogDescription>
+                      Show this QR code to the cash desk once your cash clears.
+                    </GlassDialogDescription>
+                    <QrDisplay value={localPreimage} />
+                    <GlassDialogFooter>
+                      <GlassDialogClose variant="solid">Done</GlassDialogClose>
+                    </GlassDialogFooter>
+                  </GlassDialogContent>
+                </GlassDialog>
+              ) : null}
+
+              {trade ? (
+                <GlassDialog
+                  open={scanDialogOpen}
+                  onOpenChange={setScanDialogOpen}
+                >
+                  <GlassDialogContent>
+                    <GlassDialogTitle>Scan Release QR</GlassDialogTitle>
+                    <GlassDialogDescription>
+                      Scan the cash desk QR code or paste the release code to
+                      claim your dollars.
+                    </GlassDialogDescription>
+                    <QrScanner onSubmitKey={handleReleaseCashIn} />
+                    <GlassDialogFooter>
+                      <GlassDialogClose variant="quiet">Cancel</GlassDialogClose>
+                    </GlassDialogFooter>
+                  </GlassDialogContent>
+                </GlassDialog>
+              ) : null}
+            </aside>
           </div>
         ) : null}
 
-        {/* TAB 3: ACTIVITY */}
+        {/* TAB 3: ACTIVITY — Full-Bleed History + Settlement Summary */}
         {tab === "activity" ? (
-          <section className="flex-1 p-6 sm:p-8 lg:overflow-y-auto">
-            <div className="mx-auto max-w-[1120px] space-y-6">
-              <div className="flex items-center justify-between">
+          <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-[1.35fr_1fr] lg:divide-x lg:divide-y-0">
+            <section className="flex min-h-0 flex-col overflow-hidden p-6 sm:p-8">
+              <div className="mb-5 flex shrink-0 items-center justify-between">
                 <div>
                   <h1 className="text-base font-medium text-[#f7f8f8]">
                     Transfer Activity
@@ -2155,7 +2142,7 @@ export function AldenDashboard() {
               </div>
 
               {trades.length > 0 ? (
-                <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#0b0c0f] px-6">
+                <div className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto border-t border-white/[0.06]">
                   {trades.map((item) => {
                     const st = statusMeta(item.status);
                     return (
@@ -2213,27 +2200,33 @@ export function AldenDashboard() {
                   })}
                 </div>
               ) : (
-                <div className="relative flex h-64 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-10 text-center">
+                <div className="relative flex flex-1 flex-col items-start justify-end overflow-hidden border-t border-white/[0.06] p-2 sm:p-4">
                   <Image
                     src="/art/amphora.jpg"
                     alt=""
                     aria-hidden="true"
                     fill
-                    sizes="(max-width: 1024px) 100vw, 70vw"
+                    sizes="640px"
                     quality={65}
                     className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
                   />
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0c0f] via-[#0b0c0f]/80 to-[#0b0c0f]/55"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: [
+                        "linear-gradient(to right, #08090a 0%, rgba(8,9,10,0.82) 55%, rgba(8,9,10,0.45) 100%)",
+                        "linear-gradient(to bottom, #08090a 0%, transparent 35%, rgba(8,9,10,0.92) 100%)",
+                      ].join(", "),
+                    }}
                   />
                   <div className="relative z-10 max-w-sm space-y-4">
-                    <p className="alden-heading-silk text-lg font-medium">
+                    <p className="alden-heading-silk text-2xl font-medium">
                       No transfers yet
                     </p>
                     <p className="text-xs leading-relaxed text-[#8a8f98]">
                       Your protected holds and verifiable receipts appear here
-                      once you make a transfer.
+                      once you start a transfer.
                     </p>
                     <GlassButton
                       type="button"
@@ -2248,18 +2241,71 @@ export function AldenDashboard() {
                   </div>
                 </div>
               )}
-            </div>
-          </section>
+            </section>
+
+            {/* Right Summary Column */}
+            <aside className="relative flex min-h-0 flex-col justify-between overflow-hidden bg-[#090a0d] p-6 sm:p-8">
+              <div className="relative z-10 space-y-5">
+                <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-[#8a8f98]">
+                  Summary
+                </h2>
+                <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
+                  <div className="flex justify-between py-3.5">
+                    <span className="text-[#8a8f98]">Total transfers</span>
+                    <span className="font-mono-data text-[#f7f8f8]">
+                      {trades.length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-3.5">
+                    <span className="text-[#8a8f98]">Completed</span>
+                    <span className="font-mono-data text-[#30d158]">
+                      {completedTradesCount}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-3.5">
+                    <span className="text-[#8a8f98]">Default corridor</span>
+                    <span className="font-mono-data text-[#f7f8f8]">
+                      {activeCorridorMeta.country} ({corridor})
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-3.5">
+                    <span className="text-[#8a8f98]">Receipt verification</span>
+                    <span className="text-[#f7f8f8]">Local hash check</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative -mx-6 -mb-6 mt-6 h-48 overflow-hidden sm:-mx-8 sm:-mb-8">
+                <Image
+                  src="/art/arch.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="480px"
+                  quality={60}
+                  className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to bottom, #090a0d 0%, rgba(9,10,13,0.4) 60%, #090a0d 100%)",
+                  }}
+                />
+              </div>
+            </aside>
+          </div>
         ) : null}
 
-        {/* TAB 4: SETTINGS */}
+        {/* TAB 4: SETTINGS — Full-Bleed 2-Column Configuration */}
         {tab === "settings" ? (
-          <section className="flex-1 p-6 sm:p-8 lg:overflow-y-auto">
-            <div className="mx-auto grid max-w-[1120px] gap-10 lg:grid-cols-2">
-              <form
-                onSubmit={handleSavePreferences}
-                className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6 sm:p-7"
-              >
+          <div className="grid flex-1 min-h-0 divide-y divide-white/[0.06] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <form
+              onSubmit={handleSavePreferences}
+              className="flex min-h-0 flex-col justify-between p-6 sm:p-8"
+            >
+              <div className="space-y-6">
                 <div>
                   <h1 className="text-base font-medium text-[#f7f8f8]">
                     Country &amp; Payout Settings
@@ -2329,7 +2375,9 @@ export function AldenDashboard() {
                     className="h-10 w-full rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 text-[13px] text-[#f7f8f8] placeholder:text-[#5c616b] outline-none focus:border-white/[0.28]"
                   />
                 </div>
+              </div>
 
+              <div className="pt-4">
                 <GlassButton
                   type="submit"
                   size="md"
@@ -2339,9 +2387,11 @@ export function AldenDashboard() {
                 >
                   Save Settings
                 </GlassButton>
-              </form>
+              </div>
+            </form>
 
-              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0b0c0f] p-6 sm:p-7">
+            <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] divide-y divide-white/[0.06] bg-[#090a0d]">
+              <div className="space-y-6 p-6 sm:p-8">
                 <div>
                   <h2 className="text-base font-medium text-[#f7f8f8]">
                     Wallet &amp; Account
@@ -2351,11 +2401,11 @@ export function AldenDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] bg-[#08090a] p-4">
+                <div className="border-y border-white/[0.06] py-4">
                   <CkbWalletPanel />
                 </div>
 
-                <div className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-xs">
+                <div className="divide-y divide-white/[0.06] border-b border-white/[0.06] text-xs">
                   <Link
                     href="/onboarding"
                     className="flex items-center justify-between py-3.5 text-[#a0a5af] transition-colors hover:text-[#f7f8f8]"
@@ -2392,8 +2442,24 @@ export function AldenDashboard() {
                   </button>
                 </div>
               </div>
+
+              <div className="relative h-32 overflow-hidden">
+                <Image
+                  src="/art/column-night.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="480px"
+                  quality={60}
+                  className="pointer-events-none select-none object-cover object-center opacity-[0.14] grayscale"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090a0d] via-transparent to-[#090a0d]"
+                />
+              </div>
             </div>
-          </section>
+          </div>
         ) : null}
       </main>
     </div>
