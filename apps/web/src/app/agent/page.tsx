@@ -8,6 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
 import { QrDisplay, QrScanner } from "@/components/QrHandoff";
@@ -34,6 +35,7 @@ import {
   loadLocalPreimage,
   saveLocalPreimage,
 } from "@/lib/preimage";
+import { getOnboardingProfile, isReturningUser } from "@/lib/session-state";
 
 function fmtCkb(units?: string): string {
   const n = Number(units || "0") / 1e8;
@@ -43,6 +45,8 @@ function fmtCkb(units?: string): string {
 }
 
 export default function AgentTerminalPage() {
+  const router = useRouter();
+  const [authorized, setAuthorized] = useState(false);
   const [deskId, setDeskId] = useState<AgentId>("agent-jakarta");
   const [agents, setAgents] = useState<AgentListing[]>([]);
   const [trades, setTrades] = useState<TradeRecord[]>([]);
@@ -53,6 +57,19 @@ export default function AgentTerminalPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [agentPreimage, setAgentPreimage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isReturningUser()) {
+      router.replace("/login");
+      return;
+    }
+    const profile = getOnboardingProfile();
+    if (!profile || !profile.completedAt) {
+      router.replace("/onboarding");
+      return;
+    }
+    setAuthorized(true);
+  }, [router]);
 
   const refreshData = useCallback(async () => {
     try {
@@ -65,13 +82,14 @@ export default function AgentTerminalPage() {
   }, []);
 
   useEffect(() => {
+    if (!authorized) return;
     void createSession("agent").catch(() => {});
     void refreshData();
     const id = setInterval(() => {
       void refreshData();
     }, 5000);
     return () => clearInterval(id);
-  }, [refreshData]);
+  }, [authorized, refreshData]);
 
   const deskTrades = trades.filter((t) => t.agentId === deskId);
   const selectedTrade =
@@ -185,6 +203,10 @@ export default function AgentTerminalPage() {
       setBusy(null);
     }
   };
+
+  if (!authorized) {
+    return <div className="min-h-dvh bg-[#08090a]" />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col">

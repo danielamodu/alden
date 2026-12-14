@@ -266,6 +266,23 @@ function WalletStateObserver({
   return null;
 }
 
+function CccSignOutButton({ onAfterSignOut }: { onAfterSignOut: () => void }) {
+  const { disconnect } = ccc.useCcc();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void Promise.resolve(disconnect()).catch(() => {});
+        onAfterSignOut();
+      }}
+      className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+    >
+      <span>Sign out</span>
+      <HugeiconsIcon icon={ArrowRight02Icon} className="size-3.5" />
+    </button>
+  );
+}
+
 export function AldenDashboard() {
   const router = useRouter();
   const { cccReady } = useAldenContext();
@@ -316,7 +333,8 @@ export function AldenDashboard() {
       router.replace("/login");
       return;
     }
-    if (!getOnboardingProfile()) {
+    const profile = getOnboardingProfile();
+    if (!profile || !profile.completedAt) {
       router.replace("/onboarding");
       return;
     }
@@ -2524,20 +2542,29 @@ export function AldenDashboard() {
                         className="size-3.5"
                       />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearReturningUser();
-                        router.replace("/login");
-                      }}
-                      className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
-                    >
-                      <span>Sign out</span>
-                      <HugeiconsIcon
-                        icon={ArrowRight02Icon}
-                        className="size-3.5"
+                    {cccReady ? (
+                      <CccSignOutButton
+                        onAfterSignOut={() => {
+                          clearReturningUser();
+                          router.replace("/login");
+                        }}
                       />
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearReturningUser();
+                          router.replace("/login");
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                      >
+                        <span>Sign out</span>
+                        <HugeiconsIcon
+                          icon={ArrowRight02Icon}
+                          className="size-3.5"
+                        />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

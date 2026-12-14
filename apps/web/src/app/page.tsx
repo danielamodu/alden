@@ -154,9 +154,9 @@ export default function AldenLandingPage() {
   const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
   const [activeDirection, setActiveDirection] =
     useState<DirectionFeatureKey>("cash-out");
-  const [entryHref, setEntryHref] = useState<"/login" | "/dashboard" | "/agent">(
-    "/login",
-  );
+  const [entryHref, setEntryHref] = useState<
+    "/login" | "/onboarding" | "/dashboard" | "/agent"
+  >("/login");
 
   useEffect(() => {
     setEntryHref(getPreferredEntryHref());

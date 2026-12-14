@@ -27,9 +27,9 @@ export function AppTopBar() {
   const pathname = usePathname();
   const isLanding = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
-  const [entryHref, setEntryHref] = useState<"/login" | "/dashboard" | "/agent">(
-    "/login",
-  );
+  const [entryHref, setEntryHref] = useState<
+    "/login" | "/onboarding" | "/dashboard" | "/agent"
+  >("/login");
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
   useEffect(() => {
