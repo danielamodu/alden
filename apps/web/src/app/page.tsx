@@ -255,19 +255,10 @@ export default function AldenLandingPage() {
                 >
                   <Link href={entryHref}>Start a Transfer</Link>
                 </GlassButton>
-                <GlassButton
-                  asChild
-                  size="md"
-                  material="clear"
-                  pull={false}
-                  tint={0.18}
-                >
-                  <Link href="/demo">Try Live Demo</Link>
-                </GlassButton>
               </div>
 
               <Link
-                href="/dashboard"
+                href={entryHref}
                 className="inline-flex items-center gap-2 text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
               >
                 <span>Indonesia, Nigeria &amp; Philippines</span>
@@ -596,7 +587,7 @@ export default function AldenLandingPage() {
 
                     <div className="mt-8">
                       <Link
-                        href="/dashboard"
+                        href={entryHref}
                         className="inline-flex items-center gap-2 text-xs font-medium text-[#f7f8f8] transition-opacity hover:opacity-75"
                       >
                         <span>Try this flow on Dashboard</span>
@@ -616,6 +607,7 @@ export default function AldenLandingPage() {
         {/* ACT 4 — Competing Local Desks & Live Corridors */}
         <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
         <motion.section
+          id="corridors"
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
@@ -689,7 +681,7 @@ export default function AldenLandingPage() {
 
                     <div className="mt-8">
                       <Link
-                        href="/dashboard"
+                        href={entryHref}
                         className="inline-flex items-center gap-2 text-xs font-medium text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
                       >
                         <span>Open {c.code} corridor</span>
@@ -753,15 +745,6 @@ export default function AldenLandingPage() {
                   className="bg-[#e6e7e9] text-[#08090a]"
                 >
                   <Link href={entryHref}>Start a Transfer</Link>
-                </GlassButton>
-                <GlassButton
-                  asChild
-                  size="md"
-                  material="clear"
-                  pull={false}
-                  tint={0.18}
-                >
-                  <Link href="/demo">Try Live Demo</Link>
                 </GlassButton>
               </div>
             </div>
@@ -878,15 +861,6 @@ export default function AldenLandingPage() {
                 >
                   <Link href={entryHref}>Open Dashboard</Link>
                 </GlassButton>
-                <GlassButton
-                  asChild
-                  size="md"
-                  material="clear"
-                  pull={false}
-                  tint={0.18}
-                >
-                  <Link href="/agent">Agent Terminal</Link>
-                </GlassButton>
               </div>
             </div>
           </div>
@@ -905,26 +879,26 @@ export default function AldenLandingPage() {
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <Link
-                      href="/dashboard"
+                      href="/docs"
                       className="transition-colors hover:text-white"
                     >
-                      Dashboard
+                      Docs
                     </Link>
                   </li>
                   <li>
                     <Link
-                      href="/agent"
+                      href="/changelog"
                       className="transition-colors hover:text-white"
                     >
-                      Agent Terminal
+                      Changelog
                     </Link>
                   </li>
                   <li>
                     <Link
-                      href="/demo"
+                      href="/contact"
                       className="transition-colors hover:text-white"
                     >
-                      Split-Screen Demo
+                      Contact
                     </Link>
                   </li>
                 </ul>
@@ -1034,7 +1008,7 @@ export default function AldenLandingPage() {
 
           <div className="mt-24 flex flex-col justify-between gap-4 text-xs text-[#8a8f98] sm:flex-row sm:items-center">
             <Link
-              href="/demo"
+              href={entryHref}
               className="inline-flex items-center gap-2 transition-colors hover:text-white"
             >
               <span className="h-2 w-2 rounded-full bg-[#30d158]" />

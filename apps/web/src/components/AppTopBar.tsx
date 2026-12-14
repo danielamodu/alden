@@ -8,6 +8,13 @@ import { GlassButton } from "@/components/liquid-glass";
 import { getHealth, type HealthResponse } from "@/lib/api-client";
 import { getPreferredEntryHref } from "@/lib/session-state";
 
+const LANDING_NAV_ITEMS = [
+  { href: "/docs", label: "Docs" },
+  { href: "/contact", label: "Contact" },
+  { href: "/changelog", label: "Changelog" },
+  { href: "/#how-it-works", label: "How it works" },
+];
+
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/agent", label: "Agent" },
@@ -110,23 +117,15 @@ export function AppTopBar() {
               aria-label="Primary"
               className="hidden items-center gap-6 md:flex"
             >
-              {NAV_ITEMS.map((item) => {
-                const isHash = item.href.includes("#");
-                const active = !isHash && pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`whitespace-nowrap text-[13px] transition-colors ${
-                      active
-                        ? "font-medium text-[#f7f8f8]"
-                        : "text-[#8a8f98] hover:text-[#f7f8f8]"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              {LANDING_NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="whitespace-nowrap text-[13px] text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                >
+                  {item.label}
+                </Link>
+              ))}
               <Link
                 href="/login"
                 className="whitespace-nowrap text-[13px] text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
@@ -138,7 +137,7 @@ export function AppTopBar() {
             <div
               className={`flex items-center overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 scrolled
-                  ? "ml-5 max-w-[150px] gap-4 opacity-100"
+                  ? "ml-5 max-w-[180px] gap-4 opacity-100"
                   : "pointer-events-none ml-0 max-w-0 gap-0 opacity-0"
               }`}
               aria-hidden={!scrolled}
