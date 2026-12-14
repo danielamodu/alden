@@ -86,7 +86,7 @@ const DIRECTION_FEATURES: {
     title: "Cash out to your bank",
     body: "Send digital dollars directly to local bank accounts or mobile wallets. You hold the release key until cash clears.",
     eyebrow: "USD → Local Currency",
-    headline: "100.00 USD → 1,622,563 IDR",
+    headline: "20.00 USD → 324,513 IDR",
     rows: [
       { label: "Payout destination", value: "BRI · BCA · GTBank · GCash" },
       { label: "Protected hold", value: "Locked until your bank confirms" },
@@ -96,9 +96,9 @@ const DIRECTION_FEATURES: {
   {
     id: "cash-in",
     title: "Buy dollars with local cash",
-    body: "The local desk locks their digital dollars first before you transfer a single shilling or rupiah—zero send-first risk.",
+    body: "The local desk locks their digital dollars first before you transfer a single naira, rupiah, or peso—zero send-first risk.",
     eyebrow: "Local Currency → USD",
-    headline: "158,262 NGN → 100.00 USD",
+    headline: "31,652 NGN → 20.00 USD",
     rows: [
       { label: "Who locks first", value: "The liquidity desk locks first" },
       { label: "Your protection", value: "Verified before you pay locally" },
@@ -243,6 +243,11 @@ export default function AldenLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: LINEAR_EASE }}
           >
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.03] px-3 py-1 text-xs text-[#9da2ab]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
+              <span>Live on CKB Pudge testnet · 25 RUSD cap</span>
+            </div>
+
             <h1 className="alden-heading-silk max-w-[780px] text-[40px] font-medium leading-[1.04] tracking-[-0.04em] sm:text-[56px] lg:text-[64px]">
               Turn digital dollars
               <br />
@@ -830,6 +835,21 @@ export default function AldenLandingPage() {
                   </span>
                 </div>
               ))}
+
+              <div className="pt-2">
+                <a
+                  href="https://pudge.explorer.nervos.org/transaction/0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec960"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs text-[#8a8f98] transition-colors hover:text-[#f7f8f8]"
+                >
+                  <span>Inspect live Pudge testnet channel proof</span>
+                  <HugeiconsIcon
+                    icon={ArrowUpRight01Icon}
+                    className="size-3.5"
+                  />
+                </a>
+              </div>
             </div>
           </div>
         </motion.section>
@@ -867,7 +887,7 @@ export default function AldenLandingPage() {
                   </span>
                   <br />
                   <span className="text-[#8a8f98]">
-                    No sign-up. No middleman.
+                    Zero custody. No middleman.
                   </span>
                 </h2>
               </div>
@@ -898,6 +918,14 @@ export default function AldenLandingPage() {
                   Product
                 </p>
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
+                  <li>
+                    <Link
+                      href="/demo"
+                      className="transition-colors hover:text-white"
+                    >
+                      Live Demo
+                    </Link>
+                  </li>
                   <li>
                     <Link
                       href="/docs"
@@ -932,12 +960,22 @@ export default function AldenLandingPage() {
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <a
-                      href="https://pudge.explorer.nervos.org/"
+                      href="https://pudge.explorer.nervos.org/transaction/0x4bc4a1afa96742802e4f176614aae37f81f54068fe5653373bc35f284e7ec960"
                       target="_blank"
                       rel="noreferrer"
                       className="transition-colors hover:text-white"
                     >
-                      Block Explorer
+                      Channel Proof (Pudge)
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/danielamodu/kasa/blob/main/docs/PROOF_REPORT.md"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="transition-colors hover:text-white"
+                    >
+                      Proof Report
                     </a>
                   </li>
                   <li>
@@ -955,12 +993,12 @@ export default function AldenLandingPage() {
 
               <div>
                 <p className="text-[13px] font-medium text-[#f7f8f8]">
-                  Social
+                  Project &amp; Community
                 </p>
                 <ul className="mt-5 space-y-3.5 text-[13px] text-[#9da2ab]">
                   <li>
                     <a
-                      href="https://github.com/nervosnetwork/fiber"
+                      href="https://github.com/danielamodu/kasa"
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
@@ -969,7 +1007,7 @@ export default function AldenLandingPage() {
                         icon={GithubIcon}
                         className="size-4 text-[#f7f8f8]"
                       />
-                      <span>GitHub</span>
+                      <span>Alden Repo</span>
                     </a>
                   </li>
                   <li>
@@ -983,7 +1021,7 @@ export default function AldenLandingPage() {
                         icon={NewTwitterIcon}
                         className="size-4 text-[#f7f8f8]"
                       />
-                      <span>X (Twitter)</span>
+                      <span>Nervos X</span>
                     </a>
                   </li>
                   <li>
@@ -997,7 +1035,7 @@ export default function AldenLandingPage() {
                         icon={DiscordIcon}
                         className="size-4 text-[#f7f8f8]"
                       />
-                      <span>Discord</span>
+                      <span>Nervos Discord</span>
                     </a>
                   </li>
                 </ul>
@@ -1035,7 +1073,7 @@ export default function AldenLandingPage() {
               className="inline-flex items-center gap-2 transition-colors hover:text-white"
             >
               <span className="h-2 w-2 rounded-full bg-[#30d158]" />
-              <span>All Desks Operational</span>
+              <span>All Desks Operational · CKB Pudge Testnet</span>
               <HugeiconsIcon
                 icon={ArrowUpRight01Icon}
                 className="size-3.5 text-[#8a8f98]"
