@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -96,9 +97,12 @@ export function AppTopBar() {
             href="/"
             className="flex shrink-0 items-center gap-3 outline-none transition-opacity hover:opacity-85"
           >
-            <img
+            <Image
               src="/alden-logo.png"
               alt="Alden"
+              width={28}
+              height={28}
+              priority
               className={`object-contain transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 scrolled ? "h-5 w-5" : "h-7 w-7"
               }`}
@@ -167,9 +171,12 @@ export function AppTopBar() {
           href="/"
           className="flex items-center gap-2.5 outline-none transition-opacity hover:opacity-85"
         >
-          <img
+          <Image
             src="/alden-logo.png"
             alt="Alden"
+            width={20}
+            height={20}
+            priority
             className="h-5 w-5 object-contain"
           />
           <span className="text-[15px] font-medium tracking-[-0.02em] text-[#f7f8f8]">

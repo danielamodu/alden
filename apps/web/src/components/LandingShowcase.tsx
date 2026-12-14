@@ -11,6 +11,7 @@ import {
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
 import React, { useMemo, useState } from "react";
 import { GlassCounter } from "@/components/liquid-glass/glass-counter";
 import type { AgentListing, CorridorCode } from "@/lib/api-types.generated";
@@ -125,9 +126,12 @@ export function LandingShowcase({ agents }: LandingShowcaseProps) {
           {/* Pane 1 — 56px Icon Rail */}
           <div className="hidden flex-col items-center justify-between border-r border-white/[0.06] bg-[#0b0c0e] py-5 md:flex">
             <div className="flex flex-col items-center gap-6">
-              <img
+              <Image
                 src="/alden-logo.png"
                 alt=""
+                width={16}
+                height={16}
+                priority
                 className="h-4 w-4 object-contain opacity-90"
               />
               <div className="h-px w-5 bg-white/[0.07]" />

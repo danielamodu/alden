@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
@@ -89,11 +90,15 @@ export default function DocsPage() {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[380px] overflow-hidden"
       >
-        <img
+        <Image
           src="/art/colosseum.jpg"
           alt=""
           aria-hidden="true"
-          className="h-full w-full select-none object-cover object-right-top opacity-[0.13] grayscale"
+          fill
+          priority
+          sizes="100vw"
+          quality={65}
+          className="select-none object-cover object-right-top opacity-[0.13] grayscale"
         />
         <div
           className="absolute inset-0"
@@ -112,9 +117,12 @@ export default function DocsPage() {
           href="/"
           className="inline-flex items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-[#f7f8f8] transition-opacity hover:opacity-80"
         >
-          <img
+          <Image
             src="/alden-logo.png"
             alt="Alden"
+            width={20}
+            height={20}
+            priority
             className="h-5 w-5 object-contain"
           />
           <span>Alden</span>

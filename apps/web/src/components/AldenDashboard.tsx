@@ -16,6 +16,7 @@ import {
   Settings02Icon,
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, {
@@ -804,9 +805,12 @@ export function AldenDashboard() {
             title="Alden Home"
             className="flex h-8 w-8 items-center justify-center rounded-lg transition-opacity hover:opacity-80"
           >
-            <img
+            <Image
               src="/alden-logo.png"
               alt="Alden"
+              width={16}
+              height={16}
+              priority
               className="h-4 w-4 object-contain"
             />
           </Link>
@@ -1031,9 +1035,12 @@ export function AldenDashboard() {
               href="/"
               className="inline-flex items-center gap-2 font-medium text-[#f7f8f8] md:hidden"
             >
-              <img
+              <Image
                 src="/alden-logo.png"
                 alt="Alden"
+                width={16}
+                height={16}
+                priority
                 className="h-4 w-4 object-contain"
               />
             </Link>
@@ -1719,11 +1726,14 @@ export function AldenDashboard() {
 
                   {/* Subtle Halftone Classical Protection Footer */}
                   <div className="relative mt-6 overflow-hidden rounded-xl border border-white/[0.06] p-4">
-                    <img
+                    <Image
                       src="/art/statue-base.jpg"
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-bottom opacity-[0.14] grayscale"
+                      fill
+                      sizes="360px"
+                      quality={60}
+                      className="pointer-events-none select-none object-cover object-bottom opacity-[0.14] grayscale"
                     />
                     <div
                       aria-hidden
@@ -1931,11 +1941,14 @@ export function AldenDashboard() {
               </div>
             ) : (
               <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.06] p-10 text-center">
-                <img
+                <Image
                   src="/art/amphora.jpg"
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-right opacity-[0.16] grayscale"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 70vw"
+                  quality={65}
+                  className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
                 />
                 <div
                   aria-hidden

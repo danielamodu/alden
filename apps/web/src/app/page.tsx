@@ -22,6 +22,7 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
@@ -210,11 +211,15 @@ export default function AldenLandingPage() {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden"
       >
-        <img
+        <Image
           src="/art/pantheon-oculus.jpg"
           alt=""
           aria-hidden="true"
-          className="h-full w-full select-none object-cover object-top opacity-[0.11] grayscale"
+          fill
+          priority
+          sizes="100vw"
+          quality={65}
+          className="select-none object-cover object-top opacity-[0.11] grayscale"
         />
         <div
           className="absolute inset-0"
@@ -346,9 +351,11 @@ export default function AldenLandingPage() {
                           key={idx}
                           className="relative z-10 flex size-12 items-center justify-center rounded-xl border border-white/[0.16] bg-gradient-to-b from-[#1a1c22] to-[#111216] shadow-[0_14px_34px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.2)]"
                         >
-                          <img
+                          <Image
                             src="/alden-logo.png"
                             alt=""
+                            width={20}
+                            height={20}
                             className="h-5 w-5 object-contain"
                           />
                         </div>
@@ -541,11 +548,14 @@ export default function AldenLandingPage() {
 
               {/* Right — Single Top-Lit Stage with Tactile Pointer Glow */}
               <PointerGlow className="relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-gradient-to-b from-[#111216] to-[#090a0c] p-8 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.09)] sm:p-10">
-                <img
+                <Image
                   src="/art/colonnade.jpg"
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-right opacity-[0.09] grayscale"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 60vw"
+                  quality={60}
+                  className="pointer-events-none select-none object-cover object-right opacity-[0.09] grayscale"
                 />
                 <div
                   aria-hidden
@@ -614,11 +624,14 @@ export default function AldenLandingPage() {
           transition={{ duration: 0.55, ease: LINEAR_EASE }}
           className="relative overflow-hidden py-32 sm:py-48"
         >
-          <img
+          <Image
             src="/art/aqueduct.jpg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-bottom opacity-[0.12] grayscale"
+            fill
+            sizes="100vw"
+            quality={60}
+            className="pointer-events-none select-none object-cover object-bottom opacity-[0.12] grayscale"
           />
           <div
             aria-hidden
@@ -712,11 +725,14 @@ export default function AldenLandingPage() {
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-44 overflow-hidden"
           >
-            <img
+            <Image
               src="/art/horse-frieze.jpg"
               alt=""
               aria-hidden="true"
-              className="h-full w-full select-none object-cover object-bottom opacity-[0.09] grayscale"
+              fill
+              sizes="100vw"
+              quality={60}
+              className="select-none object-cover object-bottom opacity-[0.09] grayscale"
             />
             <div
               className="absolute inset-0"
@@ -760,9 +776,11 @@ export default function AldenLandingPage() {
                     "radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 42%, transparent 72%)",
                 }}
               />
-              <img
+              <Image
                 src="/alden-logo.png"
                 alt=""
+                width={96}
+                height={96}
                 className="relative h-24 w-24 object-contain drop-shadow-[0_0_24px_rgba(255,255,255,0.25)]"
               />
             </div>
@@ -819,11 +837,14 @@ export default function AldenLandingPage() {
         {/* ACT 6 — Spacious Closing Band */}
         <div aria-hidden className="alden-divider-x mx-auto max-w-[1240px]" />
         <section className="relative overflow-hidden">
-          <img
+          <Image
             src="/art/arch.jpg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-right opacity-[0.16] grayscale"
+            fill
+            sizes="100vw"
+            quality={65}
+            className="pointer-events-none select-none object-cover object-right opacity-[0.16] grayscale"
           />
           <div
             aria-hidden
@@ -985,9 +1006,11 @@ export default function AldenLandingPage() {
 
             <div className="flex flex-col items-start lg:items-end">
               <div className="flex items-center gap-2.5">
-                <img
+                <Image
                   src="/alden-logo.png"
                   alt="Alden"
+                  width={24}
+                  height={24}
                   className="h-6 w-6 object-contain"
                 />
                 <span className="text-lg font-medium tracking-[-0.02em] text-white">

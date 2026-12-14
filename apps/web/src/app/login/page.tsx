@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ccc } from "@ckb-ccc/connector-react";
@@ -185,11 +186,15 @@ export default function LoginPage() {
 
       {/* Left Column: Halftone Athena Artwork Stage */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#060708] p-12 lg:flex">
-        <img
+        <Image
           src="/art/athena.jpg"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-[22%_center] opacity-90"
+          fill
+          priority
+          sizes="(max-width: 1024px) 1px, 50vw"
+          quality={75}
+          className="pointer-events-none select-none object-cover object-[22%_center] opacity-90"
         />
 
         {/* Smooth obsidian edge & contrast scrims */}
@@ -214,9 +219,12 @@ export default function LoginPage() {
             href="/"
             className="inline-flex items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-[#f7f8f8] transition-opacity hover:opacity-80"
           >
-            <img
+            <Image
               src="/alden-logo.png"
               alt="Alden"
+              width={20}
+              height={20}
+              priority
               className="h-5 w-5 object-contain"
             />
             <span>Alden</span>
@@ -239,9 +247,12 @@ export default function LoginPage() {
             href="/"
             className="inline-flex items-center gap-2 text-sm font-medium tracking-[-0.015em] text-[#f7f8f8] lg:hidden"
           >
-            <img
+            <Image
               src="/alden-logo.png"
               alt="Alden"
+              width={20}
+              height={20}
+              priority
               className="h-5 w-5 object-contain"
             />
             <span>Alden</span>
