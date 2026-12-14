@@ -1,98 +1,149 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import React from "react";
-import { AppTopBar } from "@/components/AppTopBar";
+import {
+  LegalLayout,
+  type LegalHighlight,
+  type LegalSection,
+} from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Alden",
   description:
-    "How Alden handles browser-side release keys, session cookies, and camera permissions.",
+    "How Alden handles browser-side release keys, JoyID passkeys, session cookies, camera QR decoding, and testnet settlement records.",
 };
 
-const SECTIONS = [
+const HIGHLIGHTS: LegalHighlight[] = [
   {
-    title: "1. Client-Side Key Custody",
-    body: "When you initiate a protected transfer on Alden, your browser generates a 32-byte random release key locally via the WebCrypto API and stores it only in your device's localStorage. The backend server never receives, logs, or stores your release key until you explicitly authorize settlement.",
+    label: "Identity & personal data",
+    value: "No accounts, names, emails, or KYC documents collected",
   },
   {
-    title: "2. Session & Technical Data",
-    body: "Alden uses strictly necessary HttpOnly session cookies to separate Customer, Agent, and Demo interactions, along with transient request rate-limiting counters to protect shared testnet liquidity. We do not run advertising trackers, analytics pixels, or third-party data brokers.",
+    label: "Release keys",
+    value: "Generated locally on your device via WebCrypto API",
   },
   {
-    title: "3. Camera Access for QR Handoff",
-    body: "If you choose to scan a release QR code with your device camera, video frames are decoded locally inside your browser. No camera feed, image, or video frame is ever uploaded or stored on any server.",
+    label: "Camera & QR handoff",
+    value: "Decoded inside your browser; zero video uploaded",
   },
   {
-    title: "4. Public Testnet Ledger",
-    body: "Channel funding transactions settle on the public CKB Pudge Testnet and are visible on public block explorers. Individual off-chain Fiber Hold Invoices and local transfer references remain off-chain and are not broadcast to Layer 1.",
+    label: "Tracking & ads",
+    value: "Zero third-party ad pixels, analytics, or data brokers",
+  },
+];
+
+const SECTIONS: LegalSection[] = [
+  {
+    id: "scope-architecture",
+    number: "01",
+    title: "Scope & Non-Custodial Architecture",
+    paragraphs: [
+      "This Privacy Policy describes how Alden (\"Alden\", \"we\", or \"our\") handles information when you visit our web application, connect a passkey wallet, complete onboarding preferences, or coordinate peer-to-peer protected holds over the Nervos Fiber Network.",
+      "Alden is engineered as a non-custodial client interface. The system separates what remains exclusively on your device from the minimal state required to route conditional invoices between your browser and participating local liquidity operators.",
+    ],
+  },
+  {
+    id: "data-not-collected",
+    number: "02",
+    title: "Information We Do Not Collect",
+    paragraphs: [
+      "Because Alden operates without user accounts or central fund custody, we do not collect, purchase, or maintain traditional personal identity profiles. Unless you voluntarily send information outside the application, Alden never asks for or stores:",
+    ],
+    bullets: [
+      "Legal names, residential addresses, government ID numbers, or biometric templates.",
+      "Email addresses, phone numbers, bank statements, or credit card numbers.",
+      "Wallet seed phrases, private spending keys, or hardware passkey credentials.",
+      "Behavioral advertising profiles, cross-site tracking cookies, or third-party data broker feeds.",
+    ],
+  },
+  {
+    id: "client-release-keys",
+    number: "03",
+    title: "Client-Side Release Keys & Local Device Storage",
+    paragraphs: [
+      "When you initiate a Cash Out protected transfer on Alden, your browser generates a cryptographically random 32-byte release preimage using the browser WebCrypto API and computes only its SHA-256/Blake2b payment hash locally.",
+      "Only the public hash is sent to coordinate the Fiber Hold Invoice. Your raw 32-byte release key is stored locally in your browser's localStorage alongside your active transfer ID and optional onboarding preferences (default country corridor, preferred payout rail, and optional bank/mobile handle note). The backend server never sees or logs your release key until you explicitly trigger settlement by sliding to release or authorizing a transfer.",
+    ],
+  },
+  {
+    id: "joyid-passkeys",
+    number: "04",
+    title: "JoyID Passkey & Public Wallet Identifiers",
+    paragraphs: [
+      "If you sign in using a JoyID passkey via the CKB Common Chains Connector (CCC), cryptographic key generation and biometric verification occur entirely inside your device's secure enclave or authenticator through the JoyID protocol.",
+      "Alden reads only your public Nervos CKB address and public balance in order to display wallet status and bind local onboarding settings on your device. Public blockchain addresses are pseudonymous public identifiers on the CKB Pudge Testnet ledger.",
+    ],
+  },
+  {
+    id: "session-technical-data",
+    number: "05",
+    title: "Strictly Necessary Session & Technical Data",
+    paragraphs: [
+      "To operate the transfer coordination API and protect shared testnet liquidity from automated abuse, Alden processes strictly necessary technical state:",
+    ],
+    bullets: [
+      "Strictly necessary HttpOnly session cookies used to distinguish Customer, Operator, and Split-Screen Demo sessions when interacting with the coordination backend.",
+      "Trade coordination metadata including transfer direction, corridor code, asset symbol, quoted FX rate, payment hash, status timestamps, and optional user-entered bank transfer reference labels.",
+      "Transient rate-limiting counters in memory tied to network requests to prevent liquidity exhaustion or Denial-of-Service floods against testnet Fiber nodes.",
+    ],
+  },
+  {
+    id: "camera-qr-processing",
+    number: "06",
+    title: "Device Camera & QR Code Processing",
+    paragraphs: [
+      "When two participants settle in person face-to-face, Alden offers a QR display and camera scanner powered inside your browser. If you grant camera permission, live frames are inspected locally in browser memory solely to extract a 32-byte hexadecimal release key.",
+      "No camera stream, still frame, or photograph is recorded, cached, or transmitted to any server or third-party service. You may revoke camera access at any time through your browser site settings or paste a release key manually instead.",
+    ],
+  },
+  {
+    id: "public-ledger-visibility",
+    number: "07",
+    title: "Public Blockchain & Off-Chain Settlement Visibility",
+    paragraphs: [
+      "Channel open and close transactions occur on the public CKB Pudge Testnet and remain permanently visible to anyone inspecting public Nervos block explorers.",
+      "Individual Fiber Hold Invoice hops clear off-chain between peers. Shareable receipt pages (/receipts/[id]) expose the cryptographic preimage-to-payment-hash proof, timestamps, and settlement amounts needed for independent local verification, and should be shared only with parties who should see that receipt.",
+    ],
+  },
+  {
+    id: "retention-controls",
+    number: "08",
+    title: "Data Retention, Deletion & User Controls",
+    paragraphs: [
+      "You retain direct control over everything persisted on your device. Clearing site storage or disconnecting your wallet removes local onboarding profiles, saved payout labels, and stored release keys from your browser.",
+      "Because an unsettled Cash Out trade relies on your locally stored release key to claim or confirm settlement before timeout expiry, always wait until active holds have settled or been cancelled before wiping browser storage. Testnet coordination records stored in ephemeral SQLite instances may be cleared or reset whenever testnet environments are rebalanced.",
+    ],
+  },
+  {
+    id: "security-responsibilities",
+    number: "09",
+    title: "Security Responsibilities",
+    paragraphs: [
+      "While Alden locks funds conditionally at the protocol layer so operators cannot claim without your release key, browser-level custody means physical device security matters. Anyone with unlocked access to your browser profile could read stored onboarding preferences or release keys for active pending trades.",
+      "Always verify that local currency has cleared in your own bank account or mobile wallet—or physically in hand—before sliding to release a hold or revealing your Release QR code.",
+    ],
+  },
+  {
+    id: "updates-contact",
+    number: "10",
+    title: "Policy Updates & Contact",
+    paragraphs: [
+      "We may revise this Privacy Policy as Alden evolves from testnet preview into subsequent releases. Any material updates will change the effective date shown at the top of this document.",
+      "For privacy questions, security disclosures, or technical inquiries regarding Alden, please open an issue or reach the maintainers through our public GitHub repository linked in the main site footer.",
+    ],
   },
 ];
 
 export default function PrivacyPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#08090a] text-[#f7f8f8]">
-      <div aria-hidden className="alden-grain" />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[340px] overflow-hidden"
-      >
-        <img
-          src="/art/caryatids.jpg"
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full select-none object-cover object-left-top opacity-[0.12] grayscale"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background: [
-              "linear-gradient(to bottom, rgba(8,9,10,0.35) 0%, rgba(8,9,10,0.65) 55%, #08090a 100%)",
-              "linear-gradient(to right, rgba(8,9,10,0.7) 0%, rgba(8,9,10,0.35) 50%, #08090a 100%)",
-            ].join(", "),
-          }}
-        />
-      </div>
-      <AppTopBar />
-
-      <main className="relative z-10 mx-auto max-w-[740px] px-6 py-24 sm:px-10 sm:py-32">
-        <Link
-          href="/"
-          className="inline-block text-xs text-[#8a8f98] transition-colors hover:text-white"
-        >
-          ← Back to Alden
-        </Link>
-
-        <h1 className="alden-heading-silk mt-8 text-4xl font-medium tracking-[-0.035em] sm:text-5xl">
-          Privacy Policy
-        </h1>
-        <p className="mt-4 font-mono-data text-xs text-[#5c616b]">
-          Effective December 2026 · CKB Pudge Testnet
-        </p>
-
-        <div aria-hidden className="alden-divider-x my-12" />
-
-        <div className="space-y-12">
-          {SECTIONS.map((section) => (
-            <section key={section.title} className="space-y-3">
-              <h2 className="text-lg font-medium tracking-[-0.02em] text-[#f7f8f8]">
-                {section.title}
-              </h2>
-              <p className="text-[15px] leading-[1.7] text-[#8a8f98]">
-                {section.body}
-              </p>
-            </section>
-          ))}
-        </div>
-
-        <div aria-hidden className="alden-divider-x my-14" />
-
-        <div className="flex items-center justify-between text-xs text-[#5c616b]">
-          <span>Alden · Zero-Custody Cash Settlement</span>
-          <Link href="/terms" className="text-[#8a8f98] hover:text-white">
-            Terms of Service →
-          </Link>
-        </div>
-      </main>
-    </div>
+    <LegalLayout
+      activePage="privacy"
+      title="Privacy Policy"
+      subtitle="How Alden protects client-side release keys, passkey authentication, and session state without collecting personal identity records."
+      effectiveDate="December 14, 2026"
+      artSrc="/art/caryatids.jpg"
+      artPosition="object-left-top"
+      highlights={HIGHLIGHTS}
+      sections={SECTIONS}
+    />
   );
 }
