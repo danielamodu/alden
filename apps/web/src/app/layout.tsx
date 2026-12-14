@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
@@ -13,18 +13,12 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-fraunces",
-});
-
 export const metadata: Metadata = {
-  title: "Kasa — Zero-Custody 60ms P2P Cash Desk on Nervos Fiber",
+  title: "Alden — 60ms Zero-Custody P2P Settlement on Nervos Fiber",
   description:
-    "Convert CKB & RUSD into local fiat (IDR, NGN, PHP) and back in ~60ms across competing liquidity desks with zero custodial escrow.",
+    "Settle RUSD and CKB into local fiat (IDR, NGN, PHP) and back in ~60ms across competing liquidity desks with cryptographic Hold Invoices and zero custodial escrow.",
   icons: {
-    icon: "/images/logo-light-mark.png",
+    icon: "/alden-logo.png",
   },
 };
 
@@ -36,11 +30,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="light"
-      className={`${geist.variable} ${geistMono.variable} ${fraunces.variable}`}
+      className={`dark ${geist.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen bg-[#08090a] text-[#f7f8f8] antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>
