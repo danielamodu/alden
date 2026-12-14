@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { CkbWalletPanel } from "@/components/CkbWalletPanel";
 import { GlassButton } from "@/components/liquid-glass";
 import { getHealth, type HealthResponse } from "@/lib/api-client";
-import { isReturningUser } from "@/lib/session-state";
+import { getPreferredEntryHref } from "@/lib/session-state";
 
 const NAV_ITEMS = [
   { href: "/desk", label: "Desk" },
@@ -19,11 +19,13 @@ export function AppTopBar() {
   const pathname = usePathname();
   const isLanding = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
-  const [entryHref, setEntryHref] = useState<"/login" | "/desk">("/login");
+  const [entryHref, setEntryHref] = useState<"/login" | "/desk" | "/agent">(
+    "/login",
+  );
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
   useEffect(() => {
-    setEntryHref(isReturningUser() ? "/desk" : "/login");
+    setEntryHref(getPreferredEntryHref());
   }, []);
 
   useEffect(() => {

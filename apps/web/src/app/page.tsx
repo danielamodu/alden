@@ -29,7 +29,7 @@ import { LandingShowcase } from "@/components/LandingShowcase";
 import { PointerGlow } from "@/components/PointerGlow";
 import { GlassButton } from "@/components/liquid-glass";
 import { getAgents, getProofMetrics } from "@/lib/api-client";
-import { isReturningUser } from "@/lib/session-state";
+import { getPreferredEntryHref } from "@/lib/session-state";
 import type {
   AgentListing,
   CorridorCode,
@@ -153,10 +153,12 @@ export default function AldenLandingPage() {
   const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
   const [activeDirection, setActiveDirection] =
     useState<DirectionFeatureKey>("cash-out");
-  const [entryHref, setEntryHref] = useState<"/login" | "/desk">("/login");
+  const [entryHref, setEntryHref] = useState<"/login" | "/desk" | "/agent">(
+    "/login",
+  );
 
   useEffect(() => {
-    setEntryHref(isReturningUser() ? "/desk" : "/login");
+    setEntryHref(getPreferredEntryHref());
   }, []);
 
   useEffect(() => {

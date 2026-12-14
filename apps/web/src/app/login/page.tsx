@@ -10,7 +10,11 @@ import { GlassButton } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { useAldenContext } from "@/components/Providers";
 import { createSession } from "@/lib/api-client";
-import { markReturningUser } from "@/lib/session-state";
+import {
+  getOnboardingProfile,
+  hasCompletedOnboarding,
+  markReturningUser,
+} from "@/lib/session-state";
 
 function truncateAddress(address: string): string {
   if (address.length <= 16) return address;
@@ -156,27 +160,23 @@ export default function LoginPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const completeSignIn = useCallback(async () => {
-    setErrorMessage(null);
-    setSigningIn(true);
-    try {
-      await createSession("customer");
-      markReturningUser();
-      router.push("/desk");
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Unable to sign in right now.";
-      setErrorMessage(msg);
-      toast.error("Sign-in unavailable", { description: msg });
-      setSigningIn(false);
-    }
-  }, [router]);
-
   const handleJoyIdSuccess = useCallback(
-    async (_address: string) => {
-      await completeSignIn();
+    async (address: string) => {
+      setErrorMessage(null);
+      setSigningIn(true);
+
+      if (!hasCompletedOnboarding(address)) {
+        router.push("/onboarding");
+        return;
+      }
+
+      const profile = getOnboardingProfile(address);
+      const role = profile?.role ?? "customer";
+      markReturningUser();
+      await createSession(role).catch(() => undefined);
+      router.push(role === "agent" ? "/agent" : "/desk");
     },
-    [completeSignIn],
+    [router],
   );
 
   return (
